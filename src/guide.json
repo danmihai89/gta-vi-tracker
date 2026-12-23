@@ -52,7 +52,8 @@
       77.5928
     ],
     "missable": true,
-    "before": "m1"
+    "before": "m1",
+    "window": "during"
   },
   {
     "id": "m2",
@@ -162,7 +163,8 @@
       85.1449
     ],
     "missable": true,
-    "before": "m5"
+    "before": "m5",
+    "window": "during"
   },
   {
     "id": "m6",
@@ -199,7 +201,10 @@
       85.5414
     ],
     "missable": true,
-    "before": "m35"
+    "before": "m35",
+    "after": [
+      "m6"
+    ]
   },
   {
     "id": "m8",
@@ -219,7 +224,10 @@
       85.5414
     ],
     "missable": true,
-    "before": "m35"
+    "before": "m35",
+    "after": [
+      "m7"
+    ]
   },
   {
     "id": "m9",
@@ -385,7 +393,10 @@
       85.5501
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m1"
+    ]
   },
   {
     "id": "mroof",
@@ -404,7 +415,10 @@
       85.5501
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m1"
+    ]
   },
   {
     "id": "mrail",
@@ -423,7 +437,10 @@
       85.5501
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m1"
+    ]
   },
   {
     "id": "mwall",
@@ -442,7 +459,10 @@
       85.5501
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m1"
+    ]
   },
   {
     "id": "m11",
@@ -479,7 +499,10 @@
       89.7409
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m11"
+    ]
   },
   {
     "id": "m13",
@@ -498,7 +521,10 @@
       89.8779
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m11"
+    ]
   },
   {
     "id": "m14",
@@ -517,7 +543,10 @@
       91.7014
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m11"
+    ]
   },
   {
     "id": "m15",
@@ -536,7 +565,10 @@
       91.8355
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m11"
+    ]
   },
   {
     "id": "m16",
@@ -555,7 +587,10 @@
       85.4035
     ],
     "missable": true,
-    "before": "m18"
+    "before": "m18",
+    "after": [
+      "m11"
+    ]
   },
   {
     "id": "m17",
@@ -663,7 +698,11 @@
       85.5501
     ],
     "missable": true,
-    "before": "m26"
+    "before": "m26",
+    "after": [
+      "m21"
+    ],
+    "window": "timed"
   },
   {
     "id": "m23",
@@ -683,7 +722,11 @@
       77.5928
     ],
     "missable": true,
-    "before": "m28"
+    "before": "m28",
+    "after": [
+      "m19"
+    ],
+    "estimated": true
   },
   {
     "id": "m24",
@@ -755,7 +798,8 @@
       84.1474
     ],
     "missable": true,
-    "before": "m26"
+    "before": "m26",
+    "window": "during"
   },
   {
     "id": "m27",
@@ -774,7 +818,11 @@
       89.8779
     ],
     "missable": true,
-    "before": "m31"
+    "before": "m31",
+    "after": [
+      "m26"
+    ],
+    "window": "timed"
   },
   {
     "id": "m28",
@@ -829,7 +877,11 @@
       84.1474
     ],
     "missable": true,
-    "before": "m31"
+    "before": "m31",
+    "after": [
+      "m26"
+    ],
+    "window": "timed"
   },
   {
     "id": "m31",
@@ -884,7 +936,8 @@
       88.3927
     ],
     "missable": true,
-    "before": "m32"
+    "before": "m32",
+    "window": "during"
   },
   {
     "id": "mtrunk",
@@ -903,7 +956,8 @@
       88.3927
     ],
     "missable": true,
-    "before": "m32"
+    "before": "m32",
+    "window": "during"
   },
   {
     "id": "m33",
@@ -922,7 +976,10 @@
       76.7741
     ],
     "missable": true,
-    "before": "m35"
+    "before": "m35",
+    "after": [
+      "m32"
+    ]
   },
   {
     "id": "mbankcash",
@@ -941,7 +998,11 @@
       88.8864
     ],
     "missable": true,
-    "before": "m34"
+    "before": "m34",
+    "after": [
+      "m20"
+    ],
+    "estimated": true
   },
   {
     "id": "m34",
@@ -1160,7 +1221,8 @@
       58.7651,
       75.1758
     ],
-    "missable": true
+    "missable": true,
+    "window": "event"
   },
   {
     "id": "m35",
@@ -1215,7 +1277,8 @@
       85.5501
     ],
     "missable": true,
-    "before": "m36"
+    "before": "m36",
+    "window": "during"
   },
   {
     "id": "m37",
@@ -1270,7 +1333,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m51"
+    "before": "m51",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "m40",
@@ -1289,7 +1355,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m51"
+    "before": "m51",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "m41",
@@ -1361,7 +1430,10 @@
       33.6846
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m43"
+    ]
   },
   {
     "id": "m45",
@@ -1398,7 +1470,10 @@
       37.7564
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m43"
+    ]
   },
   {
     "id": "m47",
@@ -1417,7 +1492,10 @@
       40.5058
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m43"
+    ]
   },
   {
     "id": "m48",
@@ -1470,7 +1548,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m41"
+    ]
   },
   {
     "id": "m51",
@@ -1589,7 +1670,11 @@
           34.695
         ]
       }
-    ]
+    ],
+    "after": [
+      "m53"
+    ],
+    "estimated": true
   },
   {
     "id": "m57",
@@ -1620,7 +1705,11 @@
           38.0544
         ]
       }
-    ]
+    ],
+    "after": [
+      "m53"
+    ],
+    "estimated": true
   },
   {
     "id": "m58",
@@ -1639,7 +1728,11 @@
       38.6258
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m53"
+    ],
+    "estimated": true
   },
   {
     "id": "m59",
@@ -1921,7 +2014,11 @@
       26.8794,
       37.4555
     ],
-    "missable": true
+    "missable": true,
+    "after": [
+      "m150"
+    ],
+    "window": "event"
   },
   {
     "id": "m152",
@@ -2006,7 +2103,8 @@
       5.9512
     ],
     "missable": true,
-    "before": "m154"
+    "before": "m154",
+    "window": "during"
   },
   {
     "id": "m155",
@@ -2225,7 +2323,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "mvictor",
@@ -2244,7 +2345,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "mbryson",
@@ -2263,7 +2367,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "mhelp",
@@ -2282,7 +2389,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "mwizard",
@@ -2301,7 +2411,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "mwyman",
@@ -2320,7 +2433,10 @@
       36.6772
     ],
     "missable": true,
-    "before": "m61"
+    "before": "m61",
+    "after": [
+      "m38"
+    ]
   },
   {
     "id": "m61",
@@ -2450,7 +2566,12 @@
           62.5078
         ]
       }
-    ]
+    ],
+    "after": [
+      "m63"
+    ],
+    "window": "timed",
+    "estimated": true
   },
   {
     "id": "mdrive",
@@ -2505,7 +2626,10 @@
       54.598
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m62"
+    ]
   },
   {
     "id": "mwatch",
@@ -2524,7 +2648,8 @@
       54.598
     ],
     "missable": true,
-    "before": "m65"
+    "before": "m65",
+    "window": "during"
   },
   {
     "id": "m66",
@@ -2681,7 +2806,8 @@
       49.0446
     ],
     "missable": true,
-    "before": "m73"
+    "before": "m73",
+    "window": "during"
   },
   {
     "id": "m74",
@@ -2945,7 +3071,11 @@
       57.8544
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m159"
+    ],
+    "window": "timed"
   },
   {
     "id": "m160",
@@ -3069,7 +3199,8 @@
       76.581
     ],
     "missable": true,
-    "before": "m86"
+    "before": "m86",
+    "window": "during"
   },
   {
     "id": "m87",
@@ -3106,7 +3237,8 @@
       73.4738
     ],
     "missable": true,
-    "before": "m87"
+    "before": "m87",
+    "window": "during"
   },
   {
     "id": "m88",
@@ -3154,7 +3286,10 @@
       46.5104
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m88"
+    ]
   },
   {
     "id": "m89",
@@ -3209,7 +3344,12 @@
       71.6439
     ],
     "missable": true,
-    "before": "m125"
+    "before": "m125",
+    "after": [
+      "m90"
+    ],
+    "window": "timed",
+    "estimated": true
   },
   {
     "id": "m92",
@@ -3464,7 +3604,12 @@
           55.0991
         ]
       }
-    ]
+    ],
+    "after": [
+      "m75",
+      "m79"
+    ],
+    "window": "timed"
   },
   {
     "id": "m170",
@@ -3522,7 +3667,10 @@
       55.1087
     ],
     "missable": true,
-    "before": "m124"
+    "before": "m124",
+    "after": [
+      "m170"
+    ]
   },
   {
     "id": "m173",
@@ -3803,7 +3951,8 @@
       51.2314
     ],
     "missable": true,
-    "before": "m178"
+    "before": "m178",
+    "window": "during"
   },
   {
     "id": "m179",
@@ -4129,7 +4278,8 @@
       73.5974,
       49.0446
     ],
-    "missable": true
+    "missable": true,
+    "window": "event"
   },
   {
     "id": "mfurry",
@@ -4148,7 +4298,8 @@
       49.0446
     ],
     "missable": true,
-    "before": "m191"
+    "before": "m191",
+    "window": "during"
   },
   {
     "id": "m192",
@@ -4275,7 +4426,8 @@
       61.7437
     ],
     "missable": true,
-    "before": "m197"
+    "before": "m197",
+    "window": "during"
   },
   {
     "id": "mgrowler",
@@ -4305,6 +4457,9 @@
           48.0558
         ]
       }
+    ],
+    "after": [
+      "m62"
     ]
   },
   {
@@ -4324,7 +4479,10 @@
       48.848
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m62"
+    ]
   },
   {
     "id": "mpricks",
@@ -4343,7 +4501,10 @@
       48.8162
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m62"
+    ]
   },
   {
     "id": "mhotel",
@@ -4362,7 +4523,11 @@
       46.9688
     ],
     "missable": true,
-    "before": "m94"
+    "before": "m94",
+    "after": [
+      "m62"
+    ],
+    "estimated": true
   },
   {
     "id": "m94",
@@ -4446,7 +4611,11 @@
     ],
     "missable": true,
     "before": "m125",
-    "ultimate": true
+    "ultimate": true,
+    "after": [
+      "m96"
+    ],
+    "estimated": true
   },
   {
     "id": "m97",
@@ -4465,7 +4634,11 @@
       95.9435,
       46.8407
     ],
-    "missable": true
+    "missable": true,
+    "after": [
+      "m96"
+    ],
+    "window": "timed"
   },
   {
     "id": "m98",
@@ -4484,7 +4657,12 @@
       49.4499
     ],
     "missable": true,
-    "before": "m125"
+    "before": "m125",
+    "after": [
+      "m95"
+    ],
+    "window": "event",
+    "estimated": true
   },
   {
     "id": "m99",
@@ -4590,7 +4768,10 @@
       45.3982
     ],
     "missable": true,
-    "before": "m106"
+    "before": "m106",
+    "after": [
+      "m102"
+    ]
   },
   {
     "id": "m104",
@@ -4627,7 +4808,10 @@
       19.6653
     ],
     "missable": true,
-    "before": "m115"
+    "before": "m115",
+    "after": [
+      "m101"
+    ]
   },
   {
     "id": "mfelipe",
@@ -4646,7 +4830,11 @@
       19.6653
     ],
     "missable": true,
-    "before": "m105"
+    "before": "m105",
+    "after": [
+      "m105"
+    ],
+    "window": "choice"
   },
   {
     "id": "mbike",
@@ -5014,7 +5202,8 @@
       49.176
     ],
     "missable": true,
-    "before": "m117"
+    "before": "m117",
+    "window": "during"
   },
   {
     "id": "mplans",
@@ -5079,7 +5268,8 @@
       59.7255
     ],
     "missable": true,
-    "before": "m122"
+    "before": "m122",
+    "window": "during"
   },
   {
     "id": "m123",
@@ -5144,7 +5334,8 @@
       31.8081
     ],
     "missable": true,
-    "before": "m198"
+    "before": "m198",
+    "window": "during"
   },
   {
     "id": "m199",
@@ -5236,7 +5427,11 @@
       55.1087
     ],
     "missable": true,
-    "before": "m124"
+    "before": "m124",
+    "after": [
+      "m95",
+      "m170"
+    ]
   },
   {
     "id": "m124",
@@ -5319,7 +5514,11 @@
       null
     ],
     "missable": true,
-    "before": "m125"
+    "before": "m125",
+    "after": [
+      "m95"
+    ],
+    "estimated": true
   },
   {
     "id": "m125",
@@ -5428,7 +5627,11 @@
       77.9753,
       61.3194
     ],
-    "missable": true
+    "missable": true,
+    "after": [
+      "m129"
+    ],
+    "window": "timed"
   },
   {
     "id": "m131",
@@ -5482,7 +5685,11 @@
       54.4802
     ],
     "missable": true,
-    "before": "m133"
+    "before": "m133",
+    "after": [
+      "m132"
+    ],
+    "estimated": true
   },
   {
     "id": "m133",

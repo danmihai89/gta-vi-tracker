@@ -1,0 +1,198 @@
+# GTA VI Tracker
+
+An unofficial, offline checklist and guide for Grand Theft Auto VI. Track missions, see what might expire next, and review missed opportunities without opening a walkthrough. The tracker runs from one HTML file, with a dark Material 3 interface, an embedded map and local saves.
+
+**[Download the standalone tracker](https://raw.githubusercontent.com/danmihai89/gta-vi-tracker/main/index.html)** · [Update safely](#update-without-losing-progress) · [Review missed missions](#find-and-correct-missed-missions) · [Back up a playthrough](#backups-and-device-transfers)
+
+## Start playing
+
+1. Save [`index.html`](index.html) to a folder you plan to keep. On GitHub, open the file and choose **Download raw file**. If your browser displays HTML source, save the file with its `.html` extension.
+2. Open it in a modern browser with JavaScript enabled. The file includes the guide, map, artwork, font, styles and scripts. You can disconnect from the internet before opening it.
+3. Check the storage indicator. **Saved locally** means the browser can use IndexedDB. If you see **Session only**, export your progress before closing the page.
+4. Open **Settings & backups** with the gear. Enable **Include Ultimate Edition content** if it applies to this playthrough.
+5. Choose **Prologue** or a chapter. Check the missions you have finished, then open **View plan** to see what the tracker recommends next.
+
+No account, server, installation or build is required to play. There is no automatic sync. The tracker uses your check marks and cannot read or modify a GTA VI save, console account or in-game clock.
+
+## Update without losing progress
+
+**Keep your browser profile and the path to `index.html` the same whenever possible.** Browsers treat storage for local files differently. Renaming a folder, using a different browser or opening the file through a preview app can make an existing save appear empty.
+
+1. In the current tracker, export a JSON backup for **each** playthrough. Keep those files outside the project folder.
+2. Wait for **Saved locally** and close the old tracker tabs.
+3. Replace `index.html` in place with the updated file. If you use Git, update the same working copy. A build writes only the HTML bundle.
+4. Reopen the file in the same browser profile. Check the selected playthrough, edition, mission count and a map check. If a save looks empty, see [Troubleshooting](#troubleshooting) before making changes.
+
+Existing single-playthrough saves appear under **Playthrough 1**. The first playthrough still uses the original database, store, version and check-mark keys. No conversion or reset is required. An earlier version of the app may clear newer playthrough data when it restores a backup. Use the updated tracker for imports.
+
+## Missions and progress
+
+- **Missions** shows one chapter at a time. On a narrow screen, swipe the chapter cards sideways. The colored bars show checked entries out of the total for that chapter.
+- Select a circle or its mission title to check or uncheck it. **Hide completed** removes checked rows from the current list. It does not erase any marks.
+- Use **Story**, **Side missions** or **Missable** to narrow the list. Searching a title looks across chapters. Clear the query to return to the selected chapter.
+- Choose **Spoiler** on an individual row to reveal the objective, walkthrough and available map links. Choose it again to close the guide. Mission titles, categories and brief timing cues stay visible. Search ignores hidden instructions.
+- **Overall progress** counts each enabled story task, side mission and pickup once. The missable count overlaps these categories. Only a check mark contributes to completion. The percentage reaches 100% only when every enabled checklist entry is checked.
+
+The checklist measures the guide's coverage. Rockstar's in-game percentage uses its own criteria. Some entries depend on choices, and some side missions continue beyond the chapter where their story line begins.
+
+### Included content
+
+| Checklist or map | Standard | With Ultimate Edition |
+| --- | ---: | ---: |
+| Story tasks | 118 | 118 |
+| Side missions | 102 | 103 |
+| Pickups and reminders | 33 | 34 |
+| **Total checklist entries** | **253** | **255** |
+| Missables across those entries | 72 | 73 |
+| Separate heist map locations | 803 | 804 |
+
+The tracker covers the prologue and five chapters. Turning edition content off hides its rows and removes them from totals. Their check marks and review decisions remain saved.
+
+## Plan your next session
+
+Open the recommendation below **Overall progress**. On a phone, tap the recommendation or its arrow. **What to do next** prioritizes deadlines tied to the next story mission, then other at-risk and available entries. Select a suggestion to jump to its checklist row with the walkthrough closed.
+
+The planner uses your furthest checked story entry in the guide's suggested order. It estimates the next main mission and keeps earlier unchecked tasks visible in chapter reports. Checking map locations does not advance the story. Parallel missions can appear in a different order in the game.
+
+### At-risk items and warnings
+
+1. Open **Missables → At risk** before starting a story mission. Look for timing cues such as *Before* and *During*. Some timed opportunities have no known closing mission. Follow the in-game call, message or hourglass prompt.
+2. Select an amber reminder on a mission to see unfinished tasks linked to it. Use **Return to** to get back to the mission.
+3. Make a separate manual save in the game before a **Point of no return**. The tracker warns when you try to check off a cutoff or a mission with an unresolved pre-mission deadline. It also checks earlier unresolved story windows at chapter cutoffs.
+4. Choose **Review first** to inspect the list, **Mark complete** to record only the selected mission, or **Cancel** to leave it unchecked. A mission with only in-mission pickups shows an inline reminder and a brief follow-up notice.
+
+A warning cannot interrupt the game. Check the plan **before** playing the mission. An **Estimated window** is a recommended time to act, and actual availability may differ.
+
+### Find and correct missed missions
+
+Open **Missables → Missed** to review possible and confirmed misses across all chapters. Select **Side missions**, **Story** or **Pickups** to narrow the results. A missed row explains the relevant checkpoint when one is known.
+
+| Status | Meaning |
+| --- | --- |
+| Upcoming | The tracker has yet to see the relevant story progress or prerequisite. |
+| Available | Your recorded progress suggests the opportunity may be open. |
+| At risk | A deadline is close on the suggested route, or a timed opportunity may be active. |
+| Possibly missed | A linked mission or chapter checkpoint has passed, or the parent job appears missed. Check your game to verify. |
+| Confirmed missed | You explicitly recorded a miss in this playthrough. |
+| Completed | You checked the entry. |
+
+For example, if you check a story deadline while a linked side mission is still unchecked, the side mission can appear under **Possibly missed**. Unchecking the deadline recalculates the result using your other check marks. Guide order alone cannot confirm a miss.
+
+Tap an unfinished entry's status to choose **Still available**, **Confirm missed** or **Automatic**. A manual decision stays in effect until you change it or check the entry. If you completed the mission in the game and forgot to record it, simply check it. Unchecking it later resumes automatic tracking. Corrections can change which suggestions and warnings appear.
+
+### Chapter reports
+
+Choose **Chapter report** next to the planner, then pick the prologue or a chapter. The report shows progress for each category and three lists. Select a nonempty list to inspect its entries. Use **Clear** to return to the full chapter.
+
+- **Completed** counts checked entries.
+- **Remaining** includes available, at-risk and upcoming tasks, plus other unfinished work.
+- **Missed** separates possible and confirmed misses. A missed item contributes no completion credit.
+
+These three counts add up to the chapter total. Reports use the whole chosen chapter, independent of the current search or filters.
+
+## Heist map and safe codes
+
+Open **Heist map**, choose a category and select a location or pin. Search by name, area, landmark or location type. Typing a search switches to all categories. A location's check mark updates the map count separately from the mission checklist.
+
+- Use **Safes with codes**, **All safes** or **Keypad doors**. Open a row's **Spoiler** to see any published code, access conditions, loot information or clues. Codes can start with zero. Some combinations vary by playthrough, and some have no verified value.
+- Use **View map** inside an open mission guide to see its relevant pin. *Area* marks an approximate district. Some objectives have no fixed location. A nearby safe can be on another floor or in another building.
+- Drag to pan, scroll or pinch to zoom, use the target to recenter, or select the map icon to fit the entire map. The list also works without using pins.
+
+Map coverage includes conditional and repeatable locations. The location total differs from the game's robbery counters. Follow current in-game markers and clues if a published location or combination differs.
+
+## Multiple playthroughs
+
+Open the playthrough name or person icon in the header. Each playthrough has its own checklist, map marks, edition setting and missable decisions.
+
+- Enter a unique name and choose **Start new** for an empty playthrough. This leaves your existing progress in place.
+- Select a playthrough to switch to it. The list shows each one's completion count. The tracker remembers the most recently selected playthrough when you reopen the file.
+- Edit **Rename current playthrough** and choose **Rename**. The name is a label, so renaming keeps all data attached to the same playthrough.
+
+Use separate playthroughs to follow different in-game saves. Creating one here has no effect on the game itself. Keep one editing tab open per playthrough, especially during restores.
+
+## Backups and device transfers
+
+A backup covers **one active playthrough**. It contains checked mission and location IDs, the edition setting and any manual missable decisions. The playthrough name helps identify the downloaded file. Importing keeps the destination playthrough's name.
+
+1. Select the playthrough and open **Settings & backups → Export backup**. Save the JSON file. Repeat for each playthrough.
+2. To move to a different device, copy the HTML file and the JSON backups. Opening only the HTML file transfers the app and guide.
+3. Open the tracker on the destination. Create a fresh playthrough to keep any existing progress separate, or select the one you want to replace.
+4. Choose **Import backup** and select a JSON file. Check the destination name and both counts, including map checks. Choose **Replace progress** or **Cancel**.
+
+The tracker validates the file before offering to replace data. An import replaces the selected playthrough's checklist, map marks, edition and decisions in one transaction. Other playthroughs stay intact. Original version 1 backups still work and start with automatic missable decisions. Keep a backup of the destination before replacing it.
+
+## Keyboard controls
+
+| Key | Action |
+| --- | --- |
+| `/` | Focus mission or map search when outside a text field or dialog |
+| `Tab` / `Shift+Tab` | Move between controls |
+| `Space` | Toggle a focused checkbox or activate a button |
+| `Enter` | Activate a focused button or submit a playthrough name |
+| `Esc` | Dismiss an open dialog |
+| Arrow keys, `+` / `-` | Pan and zoom when the map has focus |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Progress looks empty after an update | Check the active playthrough, browser profile, file location and edition. Try the original path and browser before importing a backup. Avoid clearing site data. |
+| **Session only** appears | The browser blocked or lost local storage. Export each playthrough while the page is open. Try a regular browser window that allows IndexedDB, then import your backup. |
+| A backup is rejected | Choose a tracker JSON export with supported IDs and version. Keep the original file. Malformed files, duplicate checks and conflicting decisions are rejected. |
+| A mission is missing | Clear the search and filters, turn off **Hide completed**, check the chapter and verify your edition. |
+| A deadline looks wrong | Check your story marks and in-game prompts. Use the status menu to correct an individual entry. |
+| The file opens as text or a preview | Save it as `index.html` and use a browser that runs JavaScript from local files. |
+
+Private browsing may erase data when the session ends, even when saving works during that session. Browser data can also be removed by storage cleanup. Keep regular JSON backups.
+
+## Development
+
+The application is plain HTML, CSS and JavaScript. The distribution file is generated. Edit the sources and rebuild `index.html` before committing. The build and unit tests use Node.js built-ins. Development was checked with Node.js 24 and offline desktop Chrome, including narrow viewport simulations.
+
+| Path | Purpose |
+| --- | --- |
+| [`src/layout.html`](src/layout.html) and [`src/style.css`](src/style.css) | Page structure, dialogs, icons and responsive styles |
+| [`src/app.js`](src/app.js) | Checklist, filters, progress, spoiler rendering and startup |
+| [`src/model.js`](src/model.js) | Planning rules, reports, progress arithmetic and backup validation |
+| [`src/planner.js`](src/planner.js) | Recommendations, status review, cutoff warnings and reports |
+| [`src/saves.js`](src/saves.js) | IndexedDB, playthroughs, import and export |
+| [`src/map.js`](src/map.js) | Interactive map, pins, location filters and access details |
+| [`src/guide.json`](src/guide.json) and [`src/places.json`](src/places.json) | Guide records and location data, including spoilers |
+| [`src/assets/`](src/assets/) and [`build.mjs`](build.mjs) | Embedded artwork, font, license and standalone build |
+| [`tests/`](tests/) | Data, model, compatibility and browser checks |
+
+### Build and test
+
+Run from the repository root.
+
+```sh
+node build.mjs
+node --test tests/*.test.mjs
+git diff --check
+```
+
+The optional [browser test](tests/offline.mjs) uses Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
+
+```sh
+tools_dir="$(mktemp -d)"
+npm install --prefix "$tools_dir" playwright-core
+export PLAYWRIGHT_PATH="$tools_dir/node_modules/playwright-core"
+export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+node tests/offline.mjs
+```
+
+Adjust `CHROME_PATH` for your platform. To simulate an upgrade, also set `PREVIOUS_HTML` to the path of a previous standalone build. The test seeds an isolated browser context with sample progress and replaces a temporary copy at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. The test checks offline operation, playthrough isolation, imports, warnings, mobile layouts and unavailable storage without opening a personal browser profile.
+
+### Storage compatibility
+
+The NoSQL database remains `gta-vi-offline-checklist`, version `1`, with the `progress` object store. The primary playthrough keeps the original unprefixed entry IDs and `edition` flag. Additional playthroughs use `@run/<id>/` prefixes in that store. `@name/<id>` and `@active` identify playthroughs. `@review/<entry-id>` stores a manual status within each playthrough.
+
+Keep all existing entry IDs stable. Preserve unknown keys during imports. The portable format is `vi-tracker` version `1`, with `done`, `ultimate`, `savedAt` and an optional `review` object. Never ship test progress in the bundle. The page's content security policy blocks network connections and embeds local assets as data URLs.
+
+## Sources and acknowledgments
+
+The bundled guide credits [GTABase](https://www.gtabase.com/), [PowerPyx](https://www.powerpyx.com/) and [GTA Wiki](https://gta.fandom.com/) for mission, chapter, weapon and robbery information. The coverage reflects the guide compiled in December 2026. Timing windows and codes may vary with choices, game updates and new discoveries.
+
+The map credits [gta6.gg](https://gta6.gg/map), [GTAVIMap by Jean Ropke](https://jeanropke.github.io/GTAVIMap/) and [GTADB.org](https://gtadb.org/) and its contributors. The bundled attribution identifies [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tiles were assembled and compressed, and pins were filtered, labeled and matched to missions. See **Guide notes & sources** in the app for the included credits.
+
+Roboto Flex is bundled under the [SIL Open Font License 1.1](src/assets/OFL.txt). Game imagery, names and trademarks belong to their respective owners. This is an independent fan project.

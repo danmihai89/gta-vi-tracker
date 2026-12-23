@@ -4,6 +4,7 @@ const image = name => 'data:image/webp;base64,' + read('assets/'+name+'.webp','b
 const data = file => JSON.stringify(JSON.parse(read(file))).replaceAll('<','\\u003c');
 const parts = {
   CSS: read('style.css'), MODEL: read('model.js'), APP: read('app.js'), MAP: read('map.js'),
+  SAVES: read('saves.js'), PLANNER: read('planner.js'),
   GUIDE: data('guide.json'), PLACES: data('places.json'),
   BANNER:image('sunset'), COVERS:image('chapters'), LOGO:image('vi'), MAPART:image('leonida'),
   FONT:'data:font/woff2;base64,'+read('assets/roboto.woff2','base64'), LICENSE:read('assets/OFL.txt')
