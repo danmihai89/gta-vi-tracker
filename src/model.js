@@ -18,7 +18,8 @@ function validateBackup(data, allowed, missIds = new Set()) {
         !['open','missed'].includes(value))) {
     throw new Error('Invalid missable decisions. Your progress has not changed.');
   }
-  return {done: data.done, ultimate: data.ultimate, review};
+  return {done: data.done, ultimate: data.ultimate, review,
+    ...(data.records===undefined?{}:{records:validateRecords(data.records)})};
 }
 
 function normalize(text) {

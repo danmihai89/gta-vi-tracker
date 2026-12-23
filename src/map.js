@@ -45,14 +45,14 @@ function accessInfo(p) {
       none:'No keypad code is listed for this safe. Use the available interaction prompt.',
       unknown:'No verified combination is available. Follow the in-game clues at this location.'
     };
-    paragraph(status[p.code] || (p.type==='door'?'Door code · ':'Safe code · ')+p.code,'access');
+    paragraph(status[p.code] || (p.type==='door'?'Published door code · ':'Published safe code · ')+p.code,'access');
   }
   if(p.tip) paragraph(p.tip);
   if(p.item) paragraph(p.item);
   if(p.watch) paragraph(p.watch);
   if(p.group) paragraph('Operation · '+p.group);
   if(text) paragraph(text);
-  if(p.nearCodes) paragraph('Nearby safe · '+p.nearCodes.join(' / ')+'. Matched by distance. Verify the building and floor.','access');
+  if(p.nearCodes) paragraph('Possible nearby match · '+p.nearCodes.join(' / ')+'. Matched by distance. Verify the building and floor.','access');
   else if(['bank','vault','payday','pawn','jewelry'].includes(p.type)&&!p.tip) paragraph('No fixed safe code confirmed here. Check staff dialogue and local clues.');
   if(p.loot) paragraph('Reported take · $'+p.loot.split('–').join('k–$')+'k'+(p.type==='vault'&&p.title==='Lombank - Ocean Beach'?' across the two Ocean Beach branches.':''));
   if(p.near) paragraph('Nearby landmark · '+p.near);
@@ -86,8 +86,8 @@ function makeMap(host, select) {
     active=p;
     currentDot=p ? sheet.querySelector('[data-pin="'+p.id+'"]') : null;
     currentDot?.classList.add('selected');
-    x=p?p.x/100:.5;y=p?p.y/100:.5;scale=level;
-    caption.innerHTML=p?'<strong>'+esc(p.title)+'</strong><small>'+esc(p.type?locationTypes[p.type]+' · '+p.area:'Leonida')+'</small>':'No matching locations';
+    x=p?.x!=null?p.x/100:.5;y=p?.y!=null?p.y/100:.5;scale=level;
+    caption.innerHTML=p?'<strong>'+esc(p.title)+'</strong><small>'+esc(p.type?pinInfo(p):'Leonida')+'</small>':'No matching locations';
     paint();
   }
   function zoom(factor,dx=0,dy=0) {
@@ -150,7 +150,7 @@ function makeMap(host, select) {
   observer.observe(frame);
   function setPins(pins,selected,level){
     sheet.innerHTML=pins.map(p=>{
-      const attrs=' class="map-dot'+(done.has(p.id)?' visited':'')+'" data-pin="'+p.id+'" style="left:'+p.x+'%;top:'+p.y+'%"';
+      const attrs=' class="map-dot'+(isFound(p.id)?' visited':'')+'" data-pin="'+p.id+'" style="left:'+p.x+'%;top:'+p.y+'%"';
       // Each map button has an equivalent keyboard-accessible entry in the list.
       return select?'<button'+attrs+' tabindex="-1" aria-label="'+esc(p.title)+'" title="'+esc(p.title)+'"></button>':'<span'+attrs+'></span>';
     }).join('');
@@ -165,75 +165,178 @@ function missionMap([title,x,y]){
   const pin={id:'objective',title,x,y};
   locationMap.setPins([pin],pin,title.startsWith('Area')?4:8);
 }
-function pinRow(p) {
-  const open=opened.has(p.id);
-  return '<article id="pin-'+p.id+'" class="maprow'+(p.id===selectedPin?' selected':'')+(done.has(p.id)?' done':'')+'">'+
-    '<div class="pinrow">'+checkbox(p)+'<button class="pinselect" data-select="'+p.id+'" aria-pressed="'+(p.id===selectedPin)+'">'+
-    '<span>'+esc(p.title)+'</span><small>'+esc(locationTypes[p.type]+' · '+p.area)+'</small></button>'+spoilerButton(p)+'</div>'+
-    '<div class="walk" id="details-'+p.id+'" '+(open?'':'hidden')+'>'+(open?accessInfo(p):'')+'</div></article>';
+const layerLabels={all:'All collectibles',card:'Cards',flamingo:'Flamingos',underwater:'Underwater discoveries',
+  meteorite:'Meteorites',doubloon:'Doubloons',streetart:'Street art',bottle:'Messages in bottles',pickup:'Guide pickups'};
+const codeLabels={published:'Published',variable:'Variable',unknown:'Unknown',none:'No keypad'};
+const mapLabels={heists:'Heist map',directory:'Safes & keypads',collectibles:'Collectibles'};
+const mapHelp={
+  heists:'Select a location to focus its pin. Map visits are separate from chapter progress. Open Spoiler for access, codes and loot.',
+  directory:'Check a circle to mark a visit. Solving a site and recording your own code are separate actions. Nearby codes are only possible matches.',
+  collectibles:'Check what you found. Guide pickups share their mission check. Approximate pins need in-game confirmation. Unmapped items are outside this map or lack coordinates.'
+};
+let mapMode='heists',mappedRows=[],filteredPins=[];
+const isFound=id=>done.has(id)||!!records.found[id];
+function pickupPins(){
+  return Object.entries(PICKUPS).map(([id,area])=>{
+    const {title,point:[,x,y],ultimate}=byId.get(id);
+    return {id,title,type:'collectible',layer:['mvicki','mvictor','mbryson'].includes(id)?'card':'pickup',
+      ultimate,area,x,y,approx:true,shared:true};
+  });
 }
-function revealPinRow(id) {
-  const list=$('pinlist'), row=$('pin-'+id);
-  const a=list.getBoundingClientRect(), b=row.getBoundingClientRect();
+function pinInfo(p){
+  if(p.layer)return (p.x==null?'Unmapped · ':p.approx?'Approximate · ':'')+p.area+(p.shared?' · Guide pickup':'');
+  return locationTypes[p.type]+' · '+p.area;
+}
+function pinDetails(p){
+  if(p.shared)return sourceLink(p.id,'Guide pickup')+walkthrough(byId.get(p.id));
+  if(p.layer)return '<p>'+esc(p.set||layerLabels[p.layer])+' · '+esc(pinInfo(p))+'</p>'+
+    (p.x===null?'<p>Outside the embedded map.</p>':'');
+  let html=accessInfo(p);
+  if(isSite(p)&&p.code!=='none'){
+    html+=`<form class="code-form" data-site="${p.id}" autocomplete="off">
+      <label>My in-game code<input name="code" inputmode="numeric" pattern="[0-9]{1,16}" maxlength="16" required value="${esc(records.codes[p.id]||'')}"></label>
+      <button class="plain code-save">Save code</button>${records.codes[p.id]?'<button type="button" class="text-btn" data-remove-code="'+p.id+'">Remove</button>':''}</form>`;
+  }
+  for(const id of LINKS[p.id]||[])if(included(byId.get(id)))html+=sourceLink(id);
+  return html;
+}
+function pinRow(p){
+  const open=opened.has(p.id),found=isFound(p.id);
+  const state=isSite(p)?`<div class="site-state"><span>${codeLabels[codeType(p)]}${records.codes[p.id]?' · Recorded':''}</span>
+    <button class="text-btn" data-solved="${p.id}" aria-pressed="${!!records.solved[p.id]}">${records.solved[p.id]?'Solved ✓':'Mark solved'}</button></div>`:'';
+  return `<article id="pin-${p.id}" class="maprow${p.id===selectedPin?' selected':''}${found?' done':''}">
+    <div class="pinrow"><label class="box"><input type="checkbox" data-id="${p.id}" aria-label="${p.layer?'Found':'Visited'} ${esc(p.title)}" ${found?'checked':''}>${icon('check')}</label>
+    <button class="pinselect" data-select="${p.id}" aria-pressed="${p.id===selectedPin}"><span>${esc(p.title)}</span><small>${esc(pinInfo(p))}</small></button>
+    ${spoilerButton(p,'pin-details-')}${entryButton(p)}</div>${state}
+    <div class="walk" id="pin-details-${p.id}" ${open?'':'hidden'}>${open?pinDetails(p):''}</div></article>`;
+}
+function revealPinRow(id){
+  const row=$('pin-'+id),list=$('pinlist');
+  if(!row)return;
+  const a=list.getBoundingClientRect(),b=row.getBoundingClientRect();
   if(b.top<a.top||b.bottom>a.bottom)list.scrollTop+=b.top-a.top;
 }
-function choosePin(id) {
-  if(selectedPin) {
-    const old=$('pin-'+selectedPin);
-    old.classList.remove('selected');old.querySelector('.pinselect').setAttribute('aria-pressed','false');
+function closePinDetails(){
+  for(const id of opened){
+    const details=$('pin-details-'+id);
+    if(details){details.hidden=true;details.replaceChildren();$('pin-'+id).querySelector('.spoiler').setAttribute('aria-expanded','false')}
   }
+  opened.clear();
+}
+function nearby(p){
+  if(p?.x==null)return [];
+  return shownPins.filter(q=>q.x!=null&&Math.hypot((q.x-p.x)*12,(q.y-p.y)*18)<24);
+}
+function pinActions(p){
+  const cluster=nearby(p);
+  $('near-pins').hidden=cluster.length<2;
+  $('near-pins').textContent='Next nearby ('+cluster.length+')';
+  $('back-pin').disabled=!p;
+}
+function choosePin(id,fromList=false){
+  closePinDetails();
+  const old=$('pin-'+selectedPin),row=$('pin-'+id);
+  if(old){old.classList.remove('selected');old.querySelector('.pinselect').setAttribute('aria-pressed','false')}
   selectedPin=id;
-  const row=$('pin-'+id);
   row.classList.add('selected');row.querySelector('.pinselect').setAttribute('aria-pressed','true');
-  atlasMap.focus(byId.get(id),8);
-  revealPinRow(id);
+  const p=shownPins.find(p=>p.id===id);
+  atlasMap.focus(p,8);pinActions(p);revealPinRow(id);
+  if(fromList){
+    $('board').firstElementChild.focus({preventScroll:true});
+    $('board').scrollIntoView({block:'nearest'});
+  }
 }
 function togglePin(id){
   const show=opened.has(id);
-  const details=$('details-'+id);
-  details.hidden=!show;details.innerHTML=show?accessInfo(byId.get(id)):'';
+  if(show){choosePin(id);opened.add(id)}
+  const details=$('pin-details-'+id);
+  details.hidden=!show;details.innerHTML=show?pinDetails(shownPins.find(p=>p.id===id)):'';
   $('pin-'+id).querySelector('.spoiler').setAttribute('aria-expanded',String(show));
-  if(show)choosePin(id);
 }
 function updateMapCount(){
-  const stats=tally(shownPins,done);
-  $('pin-count').textContent=stats.count+' of '+stats.total+' checked';
+  const n=filteredPins.filter(p=>isFound(p.id)).length,total=filteredPins.length;
+  $('pin-count').textContent=n+' of '+total+(mapMode==='collectibles'?' found':' visited')+' · '+(total-n)+' remaining';
 }
 function refreshPin(id){
-  if($('hide-pins').checked){showAtlas();return}
-  $('pin-'+id).classList.toggle('done',done.has(id));
-  $('board').querySelector('[data-pin="'+id+'"]').classList.toggle('visited',done.has(id));
+  if($('hide-pins').checked||$('site-status').value){showAtlas();return}
+  $('pin-'+id)?.classList.toggle('done',isFound(id));
+  $('board').querySelector('[data-pin="'+id+'"]')?.classList.toggle('visited',isFound(id));
   updateMapCount();
 }
 function showAtlas(reset=false){
   atlasMap??=makeMap($('board'),choosePin);
-  const [, ,types,extra]=mapGroups.find(([key])=>key===$('group').value);
-  const terms=normalize($('map-search').value).split(/\s+/);
-  shownPins=PLACES.filter(p=>{
-    if(!included(p)||!types.includes(p.type)||(extra&&!extra(p))||($('hide-pins').checked&&done.has(p.id)))return false;
+  const group=$('group').value,terms=normalize($('map-search').value).split(/\s+/),region=$('region').value;
+  const [,,types,extra]=mapGroups.find(([key])=>key===group)||[];
+  filteredPins=mappedRows.filter(p=>{
+    if(!included(p))return false;
+    if(region&&p.area!==region&&!p.area.endsWith(', '+region))return false;
+    if(mapMode==='collectibles'){
+      if(group!=='all'&&p.layer!==group)return false;
+    }else if(mapMode==='directory'){
+      if((group==='doors'&&p.type!=='door')||(group==='safes'&&p.type!=='safe')||
+        !matchesSite(p,$('site-status').value,$('availability').value,records,done))return false;
+    }else if(!types.includes(p.type)||(extra&&!extra(p)))return false;
     const name=normalize([p.title,p.area,p.near,locationTypes[p.type]].join(' '));
     return terms.every(t=>name.includes(t));
   });
+  shownPins=filteredPins.filter(p=>!$('hide-pins').checked||!isFound(p.id));
   if(reset||!shownPins.some(p=>p.id===selectedPin))selectedPin=shownPins[0]?.id||null;
-  const list=$('pinlist');
+  const list=$('pinlist'),pin=shownPins.find(p=>p.id===selectedPin);
   list.innerHTML=shownPins.map(pinRow).join('')||'<div class="empty"><h3>No matching locations</h3><button class="plain" data-reset-map="1">Clear filters</button></div>';
   if(reset)list.scrollTop=0;
-  updateMapCount();
-  atlasMap.setPins(shownPins,byId.get(selectedPin),shownPins.length===0?1:shownPins.length===1?8:3.2);
+  updateMapCount();pinActions(pin);
+  atlasMap.setPins(shownPins.filter(p=>p.x!=null),pin,!pin?1:shownPins.length===1?8:3.2);
+}
+function setupMap(mode){
+  mapMode=mode;selectedPin=null;opened.clear();
+  const collect=mode==='collectibles',directory=mode==='directory';
+  mappedRows=collect?[...pickupPins(),...ITEMS]:directory?PLACES.filter(isSite):PLACES;
+  $('map-title').textContent=mapLabels[mode];$('map-note').textContent=mapHelp[mode];
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  $('group').innerHTML=options(collect?Object.entries(layerLabels):directory?[['all','All sites'],['safes','Safes'],['doors','Keypads']]:mapGroups);
+  $('region').innerHTML=options([['','All areas'],...[...new Set(mappedRows.map(p=>collect?p.area.split(', ').at(-1):p.area))].sort().map(a=>[a,a])]);
+  $('map-filters').hidden=mode==='heists';
+  $('site-status').hidden=$('availability').hidden=!directory;
+  $('site-status').value=$('availability').value=$('map-search').value='';
+  $('hide-label').textContent=collect?'Hide found':'Hide visited';
+  $('hide-pins').checked=false;
 }
 function bindAtlas(){
-  $('group').innerHTML=mapGroups.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('');
+  $('availability').innerHTML=options([['','Any code type'],...Object.entries(codeLabels)]);
+  $('site-status').innerHTML=options([['','All statuses'],['visited','Visited'],['unvisited','Unvisited'],['solved','Solved'],['unsolved','Unsolved'],['recorded','Code recorded'],['missing','No code recorded']]);
+  setupMap('heists');
+  $('modes').onclick=e=>{
+    const b=e.target.closest('[data-mode]');
+    if(b){setupMap(b.dataset.mode);showAtlas(true)}
+  };
   $('map-search').oninput=()=>{
-    if($('map-search').value.trim())$('group').value='all';
+    if(mapMode==='heists'&&$('map-search').value.trim())$('group').value='all';
     opened.clear();showAtlas(true);
   };
-  $('group').onchange=$('hide-pins').onchange=()=>{opened.clear();showAtlas(true)};
+  for(const id of ['group','region','hide-pins','site-status','availability'])$(id).onchange=()=>{opened.clear();showAtlas(true)};
+  $('back-pin').onclick=()=>{
+    closePinDetails();revealPinRow(selectedPin);$('pin-'+selectedPin)?.querySelector('.pinselect').focus();
+  };
+  $('near-pins').onclick=()=>{
+    const cluster=nearby(shownPins.find(p=>p.id===selectedPin));
+    if(cluster.length)choosePin(cluster[(cluster.findIndex(p=>p.id===selectedPin)+1)%cluster.length].id);
+  };
+  function editSite(id,group,value){
+    saveRecord(group,id,value);
+    showAtlas();revealPinRow(id);
+    $('pin-'+id)?.querySelector(group==='codes'?'.spoiler':'[data-solved]').focus({preventScroll:true});
+    toast(group==='codes'?(value?'Discovery saved.':'Discovery removed.'):'Site status updated.');
+  }
+  $('pinlist').onsubmit=e=>{
+    e.preventDefault();const form=e.target;
+    editSite(form.dataset.site,'codes',form.elements.code.value);
+  };
   $('pinlist').onclick=e=>{
-    const button=e.target.closest('button');
-    if(button?.dataset.select)choosePin(button.dataset.select);
-    if(button?.dataset.resetMap){
-      $('map-search').value='';$('group').value='banks';$('hide-pins').checked=false;
-      opened.clear();showAtlas(true);
-    }
+    const b=e.target.closest('button')?.dataset;
+    if(!b)return;
+    if(b.select)choosePin(b.select,true);
+    if(b.solved)editSite(b.solved,'solved',records.solved[b.solved]?null:true);
+    if(b.removeCode)editSite(b.removeCode,'codes',null);
+    if(b.resetMap){setupMap(mapMode);showAtlas(true)}
   };
 }

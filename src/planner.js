@@ -31,6 +31,7 @@ function statusButton(r){
 function showDecision(id){
   const s=route.states.get(id),r=byId.get(id);
   $('decision').dataset.item=id;
+  $('decision-slot').innerHTML=slotCue(r);
   $('decision-title').textContent=r.title;
   $('decision-copy').textContent=stateReason(r,s);
   const choices=[['auto','Automatic','Recalculate from your progress'],['open','Still available','Keep this on the available list'],['missed','Confirm missed','I missed this opportunity in this playthrough']];
@@ -100,6 +101,7 @@ function inspectWarning(row){
   const alerts=route.alerts.get(row.id)||[];
   if(!row.cutoff&&!alerts.some(r=>r.window!=='during'))return false;
   $('warning').dataset.item=row.id;
+  $('warning-slot').innerHTML=slotCue(row,true);
   $('warning-copy').textContent=row.title+' · '+(row.cutoff?'Point of no return. ':'')+(alerts.length?
     alerts.length+' unchecked '+(alerts.length===1?'opportunity':'opportunities')+' to review before moving on.':'All linked reminders are accounted for.');
   $('warning-list').innerHTML=alerts.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.when)+'</small></div>').join('');

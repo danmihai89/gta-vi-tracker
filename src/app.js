@@ -6,6 +6,7 @@ const CHAPTERS = ['Opening','Just Like Paradise','Paradise Lost','Tits Ass Drug 
 const chapterLabel = i => i===0 ? 'Prologue' : 'Chapter '+i;
 const byId = new Map([...GUIDE,...PLACES].map(r=>[r.id,r]));
 const allowed = new Set(byId.keys());
+for(const p of ITEMS)byId.set(p.id,p);
 const opened = new Set();
 const missIds = new Set(GUIDE.filter(r=>r.missable).map(r=>r.id));
 let chapter = 1, view = 'missions', filter = 'all';
@@ -20,11 +21,15 @@ function toast(message) {
   toastTimer=setTimeout(()=>$('toast').hidden=true,3200);
 }
 function mark(id,checked) {
+  if(byId.get(id)?.type==='collectible'){
+    saveRecord('found',id,checked||null);
+    refreshPin(id);return;
+  }
   if(!allowed.has(id))return;
   const edits=[[runKey(activeRun,id),checked||null]];
   if(missIds.has(id))edits.push([runKey(activeRun,'@review/'+id),null]);
   persist(edits);
-  if(view==='map'){refreshPin(id);return}
+  if(view==='map'){if(isMission(id))renderMissions();refreshPin(id);return}
   const reminders=checked && route.alerts.get(id);
   renderMissions('check-'+id);
   if(reminders?.length && reminders.every(r=>r.window==='during')){
@@ -34,8 +39,8 @@ function mark(id,checked) {
 function checkbox(r) {
   return '<label class="box"><input type="checkbox" id="check-'+r.id+'" data-id="'+r.id+'" aria-label="Complete '+esc(r.title)+'" '+(done.has(r.id)?'checked':'')+'>'+icon('check')+'</label>';
 }
-function spoilerButton(r) {
-  return '<button class="spoiler" data-spoiler="'+r.id+'" aria-controls="details-'+r.id+'" aria-expanded="'+opened.has(r.id)+'" aria-label="Spoiler details for '+esc(r.title)+'">'+icon('hide')+'Spoiler'+icon('down')+'</button>';
+function spoilerButton(r,prefix='details-') {
+  return '<button class="spoiler" data-spoiler="'+r.id+'" aria-controls="'+prefix+r.id+'" aria-expanded="'+opened.has(r.id)+'" aria-label="Spoiler details for '+esc(r.title)+'">'+icon('hide')+'Spoiler'+icon('down')+'</button>';
 }
 function showStats(rows) {
   const {count,total,percent}=tally(rows,done);
@@ -65,7 +70,7 @@ function walkthrough(r) {
   const intel=r.intel?.map((t,i)=>'<div class="intel"><strong>'+esc(t.name)+'</strong>'+esc(t.access)+'<br>'+placeButton(r.id,i,t.point)+'</div>').join('');
   return '<div class="time-note">'+icon('clock')+esc(r.when)+'</div><p>'+esc(objective)+'</p>'+placeButton(r.id,-1,r.point)+
     '<h3>Walkthrough</h3><ol>'+steps.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ol>'+
-    (intel?'<h3>Locations &amp; access</h3>'+intel:'');
+    (intel?'<h3>Locations &amp; access</h3>'+intel:'')+relatedPins(r.id);
 }
 function missionRow(r,warnings) {
   let meta=r.type==='pickup' ? tag('pickup','Missable') : tag(r.type,r.type==='story'?'Story mission':'Side mission');
@@ -85,7 +90,7 @@ function missionRow(r,warnings) {
   const warning=attention&&r.cutoff?'<button class="notice" data-reminders="'+r.id+'">'+icon('warning')+'Review '+message+' before continuing'+icon('down')+'</button>':'';
   return '<article class="mission'+(done.has(r.id)?' done':'')+'" id="row-'+r.id+'"><div class="row-head">'+checkbox(r)+
     '<div class="row-info"><label class="row-title" for="check-'+r.id+'">'+esc(r.title)+'</label><div class="meta">'+meta+'</div></div>'+
-    spoilerButton(r)+'</div>'+warning+'<div class="walk" id="details-'+r.id+'" '+(opened.has(r.id)?'':'hidden')+'>'+(opened.has(r.id)?walkthrough(r):'')+'</div></article>';
+    bookmarkButton(r)+spoilerButton(r)+entryButton(r)+'</div>'+warning+'<div class="walk" id="details-'+r.id+'" '+(opened.has(r.id)?'':'hidden')+'>'+(opened.has(r.id)?walkthrough(r):'')+'</div></article>';
 }
 let reminderFor=null;
 function renderMissions(focusId) {
@@ -115,16 +120,23 @@ function renderMissions(focusId) {
   }).join('') || '<div class="empty"><h3>'+(reminderFor?'All reminders reviewed':statusFilter==='missed'&&!base.length&&!search?'No missed items flagged':'No matching missions')+'</h3><p>'+(reminderFor?'You can return to the mission.':'Adjust the filters or check another status.')+'</p><button class="plain" data-clear="1">Clear filters</button></div>';
   if(focusId) $(focusId)?.focus({preventScroll:true});
 }
-function changeView(next,requestedChapter) {
+function changeView(next,requestedChapter,linked=false) {
+  if(!linked)clearTrail();
+  if(view==='map')closePinDetails();
+  $('tool-body').replaceChildren();
   view=next;opened.clear();filter='all';reminderFor=null;statusFilter='all';reportFilter=null;
-  $('journey').hidden=view==='map';
+  $('journey').hidden=view==='map'||view==='tools';
+  $('workspace').hidden=view!=='tools';
+  document.querySelector('.hero').hidden=$('journey').hidden;
   $('query').value='';
   if(requestedChapter!==undefined) chapter=requestedChapter;
   for(const b of document.querySelectorAll('nav button')){
     if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
-  $('missions').hidden=view==='map';$('atlas').hidden=view!=='map';
-  if(view==='map') showAtlas();else renderMissions();
+  $('missions').hidden=$('journey').hidden;$('atlas').hidden=view!=='map';
+  if(view==='map')showAtlas();
+  else if(view==='tools')showTools();
+  else renderMissions();
 }
 function resetFilters(){
   filter='all';opened.clear();reminderFor=null;reportFilter=null;statusFilter='all';$('hide-done').checked=false;$('query').value='';renderMissions();
@@ -172,10 +184,10 @@ function bindUI() {
   $('query').oninput=()=>{filter='all';opened.clear();reminderFor=null;reportFilter=null;renderMissions()};
   $('hide-done').onchange=()=>renderMissions();
   $('resume').onclick=()=>changeView('missions');
-  bindSaves();bindPlanner();
+  bindSaves();bindPlanner();bindTools();
   document.addEventListener('keydown',e=>{
     if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.matches('input,select,textarea')){
-      e.preventDefault();$(view==='map'?'map-search':'query').focus();
+      if(view!=='tools'){e.preventDefault();$(view==='map'?'map-search':'query').focus();}
     }
   });
   bindAtlas();
@@ -185,12 +197,12 @@ async function start(){
     db=await openStorage();db.onversionchange=db.onclose=storageFailed;
     await loadProgress(true);storageStatus(true);
   }catch{storageFailed()}
-  chapter=resumeChapter();
+  readRun();chapter=resumeChapter();
   bindUI();renderMissions();
   document.addEventListener('visibilitychange',async()=>{
-    if(document.visibilityState!=='visible'||!db)return;
+    if(document.visibilityState!=='visible'||!db||document.querySelector('dialog[open]'))return;
     try{
-      if(await loadProgress()){renderMissions();if(view==='map')showAtlas()}
+      if(await loadProgress())refreshProgress();
     }catch{storageFailed()}
   });
 }

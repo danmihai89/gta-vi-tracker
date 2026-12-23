@@ -11,6 +11,8 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="4" d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
 <symbol id="i-saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16"/></symbol>
@@ -37,7 +39,8 @@
 <nav aria-label="Tracker views">
 <button data-view="missions" aria-current="page"><svg><use href="#i-list"/></svg>Missions</button>
 <button data-view="missables"><svg><use href="#i-warning"/></svg>Missables</button>
-<button data-view="map"><svg><use href="#i-map"/></svg>Heist map</button>
+<button data-view="map"><svg><use href="#i-map"/></svg>Map</button>
+<button data-view="tools"><svg><use href="#i-flag"/></svg>Tracker</button>
 </nav>
 <div class="tools">
 <button id="playthroughs" aria-haspopup="dialog"><svg><use href="#i-run"/></svg><span id="run-name">Playthrough 1</span><svg><use href="#i-down"/></svg></button>
@@ -46,6 +49,7 @@
 </div></div></header>
 <main class="wrap">
 <p id="alert" role="alert" hidden></p>
+<button class="plain" id="go-back" hidden>← Back to previous list</button>
 <section class="hero" aria-label="Overall progress">
   <div class="hero-copy">
     <h2>Overall progress</h2>
@@ -73,24 +77,43 @@
   </div>
 </section>
 <section id="atlas" hidden>
-  <div class="section-top"><div class="section-heading"><h2>Heist map</h2><span id="pin-count"></span></div>
+  <div class="section-top"><div class="section-heading"><h2 id="map-title">Heist map</h2><span id="pin-count"></span></div>
     <button class="plain" id="resume">Back to missions</button></div>
-  <p class="map-note">Choose a location to see its pin. Open <strong>Spoiler</strong> for codes, access and loot. Map checks are separate from chapter progress.</p>
+  <div class="chips" id="modes"><button class="chip" data-mode="heists">Heist map</button><button class="chip" data-mode="directory">Safes &amp; keypads</button><button class="chip" data-mode="collectibles">Collectibles</button><button class="text-btn" data-tool="heists">Heist plan</button></div>
+<p class="map-note" id="map-note">Choose a location to see its pin. Open <strong>Spoiler</strong> for codes, access and loot. Map checks are separate from chapter progress.</p>
   <div class="atlas-grid">
     <div class="map-side">
       <label class="search"><svg><use href="#i-search"/></svg><input id="map-search" type="search" placeholder="Search all locations…" aria-label="Search all locations"></label>
       <div class="map-controls"><label class="select"><select id="group" aria-label="Location category"></select><svg><use href="#i-down"/></svg></label>
-      <label class="switch-label"><input type="checkbox" id="hide-pins" class="switch" role="switch">Hide completed</label></div>
+      <label class="switch-label"><input type="checkbox" id="hide-pins" class="switch" role="switch"><span id="hide-label">Hide completed</span></label></div>
+      <div id="map-filters" class="fields">
+        <select id="region" aria-label="Region or area"></select>
+        <select id="availability" aria-label="Code availability"></select>
+        <select id="site-status" aria-label="Site status"></select>
+      </div>
       <div id="pinlist" tabindex="0" aria-label="Locations"></div>
     </div>
-    <div id="board"></div>
+    <div class="map-panel"><div id="board"></div>
+    <div class="actions pin-actions"><button class="text-btn" id="back-pin">Back to selected row</button><button class="plain" id="near-pins" hidden></button></div></div>
   </div>
+</section>
+<section id="workspace" hidden aria-label="Playthrough tracker">
+  <div id="tool-tabs" class="chips"></div>
+  <div id="tool-body"></div>
 </section>
 <footer><span>GTA VI Tracker <span aria-hidden="true">·</span> Unofficial offline guide</span><button class="text-btn" id="about">Guide notes &amp; sources</button></footer>
 </main>
+<dialog id="entry-menu" aria-labelledby="entry-title">
+<div class="section-top"><h2 id="entry-title"></h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+<div id="entry-links"></div></dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+<div class="section-top"><h2 id="editor-title"></h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+<form id="edit-form" autocomplete="off"><div id="edit-fields"></div><p id="edit-error" role="alert"></p>
+<div class="actions"><button id="editor-save" class="filled">Save</button><button type="button" class="plain close">Cancel</button><button type="button" class="text-btn" id="editor-remove">Remove</button></div></form>
+</dialog>
 <dialog id="runs" aria-labelledby="runs-title">
   <div class="section-top"><h2 id="runs-title">Playthroughs</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
-  <p>Each playthrough has its own checklist, map, edition and missable decisions.</p>
+  <p>Checks, personal records, settings and undo history belong to one playthrough.</p>
   <div id="run-list"></div>
   <form id="new-form"><label for="new-name">New playthrough</label><div class="actions"><input id="new-name" type="text" maxlength="40" placeholder="Playthrough name" required><button class="filled" id="new-run">Start new</button></div></form>
   <form id="rename-form"><label for="rename-name">Rename current playthrough</label><div class="actions"><input id="rename-name" type="text" maxlength="40" required><button class="plain">Rename</button></div></form>
@@ -103,20 +126,21 @@
 <dialog id="report" aria-labelledby="report-title">
   <div class="section-top"><h2 id="report-title">Chapter report</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
   <label class="select"><select id="report-chapter" aria-label="Report chapter"></select><svg><use href="#i-down"/></svg></label><div id="report-body"></div>
+<div class="actions"><button class="text-btn" data-tool="goals">In-game 100%</button><button class="text-btn" data-tool="awards">Awards</button><button class="text-btn" data-tool="journal">Journal</button></div>
 </dialog>
 <dialog id="warning" aria-labelledby="warning-title">
   <div class="section-top"><h2 id="warning-title">Before you continue</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
   <p id="warning-copy"></p><div id="warning-list"></div>
-  <p>Keep a separate in-game save before proceeding. Check marks here only update the tracker.</p>
+  <div id="warning-slot"></div>
   <div class="actions"><button id="review-first" class="filled">Review first</button><button id="proceed" class="plain">Mark complete</button><button class="text-btn close">Cancel</button></div>
 </dialog>
 <dialog id="decision" aria-labelledby="decision-title">
   <div class="section-top"><h2 id="decision-title">Review missable</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
-  <p id="decision-copy"></p><div id="decision-options"></div>
+  <p id="decision-copy"></p><div id="decision-slot"></div><div id="decision-options"></div>
 </dialog>
 <dialog id="prefs" aria-labelledby="prefs-title">
   <div class="section-top"><h2 id="prefs-title">Settings &amp; backups</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
-  <h3>Local progress · <span id="save-name"></span></h3><p id="save-note"></p>
+  <h3>Local progress · <span id="save-name"></span></h3><p id="save-note"></p><p>Backups include personal notes and in-game discoveries in plain text. Keep them private. They cannot restore a game save.</p>
   <div class="actions"><button id="export" class="filled"><svg><use href="#i-backup"/></svg>Export backup</button><button id="import" class="plain"><svg><use href="#i-import"/></svg>Import backup</button></div>
   <input type="file" id="upload" accept=".json,application/json" hidden>
   <div id="restore" hidden><p id="restore-note"></p><div class="actions"><button id="apply" class="filled">Replace progress</button><button class="plain" id="cancel">Cancel</button></div></div>
@@ -138,7 +162,11 @@
   <h3>Map accuracy</h3>
   <p>Pins show a relevant venue, pickup, or objective. An “Area” pin marks a district center. Some tasks are phone-only. Check the in-game marker for the final approach. Nearby safes are matched by distance and may belong to a neighboring building or another floor.</p>
   <p>Published codes can vary by version or run. Prefer in-game clues. Some markers share a building or represent different floors. The map includes conditional sites and locations outside the game’s robbery counters. Select the map icon inside the map to see the whole state.</p>
-  <h3>Sources · December 2026</h3>
+  <h3>In-game progress and personal records</h3>
+  <p>The 35 requirements are guide-based. Compare with the game’s Stats screen. Award evidence never confirms an unlock. The journal and game slots are manual records. History keeps the last 40 actions per playthrough and resets when a backup is restored.</p>
+  <h3>Sources · 23 December 2026</h3>
+  <p>Console release and editions from Rockstar Games. Completion criteria and awards from the GTA VI guides at GTABase and PowerPyx, with Xboxygen platform coverage. Exact patch behavior and partial percentage weights remain unverified.</p>
+  <p>Collectibles use gta6.gg’s 19 December snapshot. Positions were transformed and checked against Open GTA 6 Map by fbritoferreira (github.com/fbritoferreira/gta6), CC BY 4.0. In-frame points without a nearby same-category match are approximate. Five sit outside the map. Card locations may include alternative copies. Check set totals in the game.</p>
   <p>Walkthroughs compiled from GTABase’s GTA VI story, Strangers and chapter guides, PowerPyx’s GTA VI walkthrough, weapons and robberies guides, and GTA Wiki’s mission lists. Coverage reflects documented content and may change as discoveries are made.</p>
   <p>Map and marker data adapted from gta6.gg/map, GTAVIMap by Jean Ropke (jeanropke.github.io/GTAVIMap) and GTADB.org and contributors (gtageolib). CC BY 4.0, creativecommons.org/licenses/by/4.0/. Tiles assembled and compressed, pins filtered, labeled and matched to missions. Game imagery and marks belong to their respective owners.</p>
   <p>Original illustrated backgrounds. Roboto Flex is included under the SIL Open Font License.</p>
@@ -151,7 +179,13 @@
 'use strict';
 const GUIDE=@@GUIDE@@;
 const PLACES=@@PLACES@@;
+const {items:ITEMS,pickups:PICKUPS,goals:GOALS,awards:AWARDS,links:LINKS}=@@CATALOG@@;
+for(const item of ITEMS)item.type='collectible';
 @@MODEL@@
+@@RECORDS@@
+@@TRACKING@@
+@@TOOLS@@
+@@LOGBOOK@@
 @@MAP@@
 @@SAVES@@
 @@PLANNER@@

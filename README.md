@@ -90,19 +90,33 @@ Choose **Chapter report** next to the planner, then pick the prologue or a chapt
 
 These three counts add up to the chapter total. Reports use the whole chosen chapter, independent of the current search or filters.
 
-## Heist map and safe codes
+## Map, directory and collectibles
 
-Open **Heist map**, choose a category and select a location or pin. Search by name, area, landmark or location type. Typing a search switches to all categories. A location's check mark updates the map count separately from the mission checklist.
+**Map** has three views. Search by visible location name, area or type. Choose a list row to center its pin, then use **Back to selected row** to return to the list. Use **Next nearby** to cycle through close markers. Every entry remains available in the keyboard list, including markers on the same spot. Drag, pinch or scroll to navigate, or use the zoom, center and fit controls.
 
-- Use **Safes with codes**, **All safes** or **Keypad doors**. Open a row's **Spoiler** to see any published code, access conditions, loot information or clues. Codes can start with zero. Some combinations vary by playthrough, and some have no verified value.
-- Use **View map** inside an open mission guide to see its relevant pin. *Area* marks an approximate district. Some objectives have no fixed location. A nearby safe can be on another floor or in another building.
-- Drag to pan, scroll or pinch to zoom, use the target to recenter, or select the map icon to fit the entire map. The list also works without using pins.
+- **Heist map** keeps the original location checks. A check records a visit. It never advances a mission, completes a planned run or certifies that a robbery met all in-game objectives.
+- **Safes & keypads** covers the 374 safe and 19 door records. Combine area, type, status and code filters. Mark a visit with the circle and use **Mark solved** separately. Open **Spoiler** to compare guide information with your own in-game discovery. Enter 1–16 digits, including leading zeros. Save again to edit, or choose **Remove**. A nearby combination is only a possible match. Sites marked **No keypad** have no code field.
+- **Collectibles** includes cards, flamingos, underwater discoveries, meteorites, doubloons, street art, messages in bottles and selected guide pickups. Filter by region and layer. **Hide found** leaves the found and remaining totals intact. The 24 guide pickups share their original check marks, including three cards at the motel. Other pins have independent marks. An approximate pin identifies a search area. Five records outside the embedded map are list-only.
 
-Map coverage includes conditional and repeatable locations. The location total differs from the game's robbery counters. Follow current in-game markers and clues if a published location or combination differs.
+The collectible list counts tracked entries, including alternative pickup opportunities. It cannot certify unique inventory or complete card sets. The [data notes](docs/data-sources.md) explain coverage and source discrepancies. No roads, routes or travel times are calculated.
+
+## Tracker
+
+Use **Tracker** in the top navigation. A mission or map row’s three-dot menu gives quick access to related actions. **Back to previous list** restores the original filters after following a link. Chapter reports also link to the in-game list, awards and journal.
+
+- **In-game 100%** shows 35 documented requirements, counts and remaining work for the console release. Compare with **Progress → Stats → 100% Completion** after the story. The final mission, flamingo marks and underwater finds supply evidence. Edit a value to override it, even with zero. Remove the manual value to resume counting checks. Enter other counts from the game, including complete card sets and fully completed jobs. This view never adds to the guide percentage or estimates a weighted game score.
+- **Awards** tracks the 55 documented base-game awards separately for PS5 and Xbox Series X|S. Choose a platform and filter by status, PS5 trophy tier or Xbox Gamerscore. **Supporting evidence** comes from a related check or count. Only **Confirm unlock** records an unlock. Select it again to correct a mistake. Hidden names and all objectives require an individual **Spoiler** action. No account is involved.
+- **Saved** collects bookmarks and notes across the guide and both kinds of map pins. Use the bookmark button or a row’s menu. Notes are plain text up to 4,000 characters, including line breaks. Choose **Spoiler** to read, edit or remove a note. Removing a bookmark leaves its note intact. Search excludes notes.
+- **Journal** records crime, contact, relationship and decision observations. Keep contact names, details and follow-ups inside the editor. Filter by type, linked mission or pending follow-up. Guide deadlines are contextual links. The journal calculates no relationship score or criminal profile.
+- **Heist plan** lets you add a location more than once, order runs with the arrows and track planned, preparing, visited and completed stages. Use the editor for prerequisites, gear, preparation and amounts. Open the separate site guide for published access information and estimates. Net is actual take minus costs. Blank means unknown, while zero is a known amount. Plan totals require known inputs for every listed run. Hiding Ultimate content preserves its records.
+- **Save slots** records a label, chapter, last mission, local time and optional checkpoint for a manual save you made in the game. Record a slot or dismiss its reminder from a warning without completing the mission. Reviewing a possible miss shows the latest matching record. Re-enable dismissed reminders in **Save slots**. The tracker cannot inspect, create, restore or guarantee a game save.
+- **History** retains the latest 40 actions for this playthrough, including edits, removals and manual decisions. Undo more recent edits to the same item first. Unrelated actions can be undone separately. Checking a missable and clearing its manual decision form one action. Reports, warnings and suggestions recalculate on undo. History stays on this device and ends at each successful import.
+
+Keep a single editing tab open per playthrough. If another tab changes that playthrough, the tracker rejects a stale edit, undo or restore. Check the refreshed data and retry. Copy any draft left in an editor before reopening it. Journal entries, save records and heist runs each have a 500-record limit per playthrough.
 
 ## Multiple playthroughs
 
-Open the playthrough name or person icon in the header. Each playthrough has its own checklist, map marks, edition setting and missable decisions.
+Open the playthrough name or person icon in the header. Each playthrough has its own checks, settings, decisions, saved items, journal, plan, slot reminders and history.
 
 - Enter a unique name and choose **Start new** for an empty playthrough. This leaves your existing progress in place.
 - Select a playthrough to switch to it. The list shows each one's completion count. The tracker remembers the most recently selected playthrough when you reopen the file.
@@ -112,14 +126,14 @@ Use separate playthroughs to follow different in-game saves. Creating one here h
 
 ## Backups and device transfers
 
-A backup covers **one active playthrough**. It contains checked mission and location IDs, the edition setting and any manual missable decisions. The playthrough name helps identify the downloaded file. Importing keeps the destination playthrough's name.
+A backup covers **one active playthrough**. It contains checks, edition, manual decisions and all personal record groups. **The JSON file is plain text and may contain spoilers and private notes.** Store it somewhere safe. The playthrough name helps identify the downloaded file. Importing keeps the destination playthrough's name.
 
 1. Select the playthrough and open **Settings & backups → Export backup**. Save the JSON file. Repeat for each playthrough.
 2. To move to a different device, copy the HTML file and the JSON backups. Opening only the HTML file transfers the app and guide.
 3. Open the tracker on the destination. Create a fresh playthrough to keep any existing progress separate, or select the one you want to replace.
-4. Choose **Import backup** and select a JSON file. Check the destination name and both counts, including map checks. Choose **Replace progress** or **Cancel**.
+4. Choose **Import backup** and select a JSON file. Check the destination name, check counts, edition and list of groups that will be replaced or kept. Choose **Replace progress** or **Cancel**.
 
-The tracker validates the file before offering to replace data. An import replaces the selected playthrough's checklist, map marks, edition and decisions in one transaction. Other playthroughs stay intact. Original version 1 backups still work and start with automatic missable decisions. Keep a backup of the destination before replacing it.
+The tracker validates the file before previewing it. **Cancel** changes nothing. A confirmed restore replaces the selected playthrough’s checks, edition and manual decisions atomically. An absent review field restores automatic decisions. Each included record group replaces the matching group in full, even when empty. A missing group stays untouched. This preserves personal records when importing earlier version 1 backups. Review the preview before importing over an existing run, especially if the file comes from a different one. A successful import clears only that destination’s undo history. Unknown local keys and other playthroughs stay intact. In Session only mode changes live in memory until you export.
 
 ## Keyboard controls
 
@@ -139,6 +153,10 @@ The tracker validates the file before offering to replace data. An import replac
 | Progress looks empty after an update | Check the active playthrough, browser profile, file location and edition. Try the original path and browser before importing a backup. Avoid clearing site data. |
 | **Session only** appears | The browser blocked or lost local storage. Export each playthrough while the page is open. Try a regular browser window that allows IndexedDB, then import your backup. |
 | A backup is rejected | Choose a tracker JSON export with supported IDs and version. Keep the original file. Malformed files, duplicate checks and conflicting decisions are rejected. |
+| A save conflicts with another tab | Close other editing tabs and inspect the latest values. Copy a draft before leaving its editor. Reopen the backup preview if a restore was refused. |
+| An interrupted write is pending | Export the last readable progress, restore browser write access and reopen the same file. Pending actions are checked against the original playthrough and prior values before being applied. |
+| A collectible seems missing | Check region, layer, edition and Hide found. Use the list for overlapping or unmapped entries. Card pins are location records, not a unique inventory count. |
+| A note or discovery disappeared | Check the active playthrough and edition. Look for its removal in History. Importing a backup containing an empty group replaces that group. |
 | A mission is missing | Clear the search and filters, turn off **Hide completed**, check the chapter and verify your edition. |
 | A deadline looks wrong | Check your story marks and in-game prompts. Use the status menu to correct an individual entry. |
 | The file opens as text or a preview | Save it as `index.html` and use a browser that runs JavaScript from local files. |
@@ -156,6 +174,9 @@ The application is plain HTML, CSS and JavaScript. The distribution file is gene
 | [`src/model.js`](src/model.js) | Planning rules, reports, progress arithmetic and backup validation |
 | [`src/planner.js`](src/planner.js) | Recommendations, status review, cutoff warnings and reports |
 | [`src/saves.js`](src/saves.js) | IndexedDB, playthroughs, import and export |
+| [`src/records.js`](src/records.js) | Record validation, restore edits, history and undo rules |
+| [`src/tracking.js`](src/tracking.js) and [`src/catalog.json`](src/catalog.json) | Evidence rules, game criteria, platform awards and collectible pins |
+| [`src/tools.js`](src/tools.js) and [`src/logbook.js`](src/logbook.js) | Navigation, personal records, editors, heist plan and save reminders |
 | [`src/map.js`](src/map.js) | Interactive map, pins, location filters and access details |
 | [`src/guide.json`](src/guide.json) and [`src/places.json`](src/places.json) | Guide records and location data, including spoilers |
 | [`src/assets/`](src/assets/) and [`build.mjs`](build.mjs) | Embedded artwork, font, license and standalone build |
@@ -171,7 +192,7 @@ node --test tests/*.test.mjs
 git diff --check
 ```
 
-The optional [browser test](tests/offline.mjs) uses Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
+The [original browser checks](tests/offline.mjs) and [feature checks](tests/features.mjs) use Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
 
 ```sh
 tools_dir="$(mktemp -d)"
@@ -179,17 +200,22 @@ npm install --prefix "$tools_dir" playwright-core
 export PLAYWRIGHT_PATH="$tools_dir/node_modules/playwright-core"
 export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 node tests/offline.mjs
+node tests/features.mjs
 ```
 
 Adjust `CHROME_PATH` for your platform. To simulate an upgrade, also set `PREVIOUS_HTML` to the path of a previous standalone build. The test seeds an isolated browser context with sample progress and replaces a temporary copy at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. The test checks offline operation, playthrough isolation, imports, warnings, mobile layouts and unavailable storage without opening a personal browser profile.
+
+For the full upgrade fixture, set `PREVIOUS_HTML` to an unmodified pre-update HTML file with playthrough support before running both scripts. The feature suite compares the entire seeded store and original IDs at the same path after replacement, reload and playthrough switching. It checks legacy and extended restores, injected transaction failures, unavailable storage, conflicting tabs, manual overrides, undo, all nine workflows, keyboard navigation and offline touch emulation at 320 and 390 CSS pixels. Both scripts create temporary profiles. No browser dependency belongs in the application or repository.
 
 ### Storage compatibility
 
 The NoSQL database remains `gta-vi-offline-checklist`, version `1`, with the `progress` object store. The primary playthrough keeps the original unprefixed entry IDs and `edition` flag. Additional playthroughs use `@run/<id>/` prefixes in that store. `@name/<id>` and `@active` identify playthroughs. `@review/<entry-id>` stores a manual status within each playthrough.
 
-Keep all existing entry IDs stable. Preserve unknown keys during imports. The portable format is `vi-tracker` version `1`, with `done`, `ultimate`, `savedAt` and an optional `review` object. Never ship test progress in the bundle. The page's content security policy blocks network connections and embeds local assets as data URLs.
+Keep all existing entry IDs stable. Preserve unknown keys during imports. The portable format is `vi-tracker` version `1`, with `done`, `ultimate`, `savedAt` and an optional `review` object. Optional `records` groups carry the new data. They are `notes`, `bookmarks`, `codes`, `solved`, `found`, `requirements`, `awards`, `settings`, `journal`, `heists`, `slots` and `dismissed`. Each uses an ID-keyed object. Local keys use `runKey` with `@tracker/v1/<group>/<id>`, `@tracker/history` and short-lived `@tracker/pending/<token>` entries. No history, pending edits or switchable run IDs enter exports. Older builds may ignore added groups or reject large backups. Import into the updated build. Never ship test progress in the bundle. The page's content security policy blocks network connections and embeds local assets as data URLs.
 
 ## Sources and acknowledgments
+
+See the [dated sources, license and data transformations](docs/data-sources.md) for the completion requirements, awards, collectible layers and limitations. The project includes adapted location data from [Open GTA 6 Map by fbritoferreira](https://github.com/fbritoferreira/gta6) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The bundled guide credits [GTABase](https://www.gtabase.com/), [PowerPyx](https://www.powerpyx.com/) and [GTA Wiki](https://gta.fandom.com/) for mission, chapter, weapon and robbery information. The coverage reflects the guide compiled in December 2026. Timing windows and codes may vary with choices, game updates and new discoveries.
 
