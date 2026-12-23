@@ -1,0 +1,15 @@
+# macOS Finder metadata
+.DS_Store
+._*
+
+# Local Node.js tooling
+node_modules/
+npm-debug.log*
+
+# Browser test output and QA_SHOTS captures
+/test-results/
+/playwright-report/
+/qa-shots/
+
+# Personal playthrough backups exported by the tracker
+GTA-VI-*.json
