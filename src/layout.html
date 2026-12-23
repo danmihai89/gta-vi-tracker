@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#111016">
+<title>GTA VI Tracker</title>
+<link rel="icon" href="@@LOGO@@">
+<style>@@CSS@@</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="i-saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-5 9 4 15-1v11c-6 4-10-5-15 0"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="m9.5 3 .6-1h3.8l.6 1 .5 2a8 8 0 0 1 2.2 1.2l2.4-.5 2 3.3-1.6 2a9 9 0 0 1 0 2l1.6 2-2 3.3-2.4-.5A8 8 0 0 1 15 19l-.5 2-.6 1h-3.8l-.6-1-.5-2a8 8 0 0 1-2.2-1.2l-2.4.5-2-3.3L4 13a9 9 0 0 1 0-2L2.4 9l2-3.3 2.4.5A8 8 0 0 1 9 5Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-story" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.9 15 8l6.9 1-5 4.9 1.2 6.9-6.1-3.2-6.1 3.2 1.2-6.9L2 9l7-1z"/></symbol>
+<symbol id="i-side" viewBox="0 0 24 24"><path d="M6 4v13m0-4c0-4 12-1 12-6V4M15 7l3-3 3 3M3 7l3-3 3 3"/><circle cx="6" cy="19" r="2.3"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18Z"/><path d="M12 9v5m0 3v.1"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 3l18 18M9.6 5.3A10 10 0 0 1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3.1 4M6.1 6.1A19 19 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5-1.2M10 10a3 3 0 0 0 4 4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+</svg>
+<header><div class="wrap toolbar">
+<h1><img alt="" src="@@LOGO@@">GTA VI Tracker</h1>
+<nav aria-label="Tracker views">
+<button data-view="missions" aria-current="page"><svg><use href="#i-list"/></svg>Missions</button>
+<button data-view="missables"><svg><use href="#i-warning"/></svg>Missables</button>
+<button data-view="map"><svg><use href="#i-map"/></svg>Heist map</button>
+</nav>
+<div class="tools">
+<button id="storage" title="Progress and backups"><svg><use href="#i-saved"/></svg><span>Opening saves…</span></button>
+<button id="settings" class="circle" aria-label="Settings and backups"><svg><use href="#i-gear"/></svg></button>
+</div></div></header>
+<main class="wrap">
+<p id="alert" role="alert" hidden></p>
+<section class="hero" aria-label="Overall progress">
+  <div class="hero-copy">
+    <h2>Overall progress</h2>
+    <div class="percent-line"><strong id="percent">0%</strong><span id="completed"></span></div>
+    <progress aria-label="Overall checklist completion" id="overall" value="0" max="1"></progress>
+    <div id="totals"></div>
+  </div>
+</section>
+<section id="missions">
+  <aside><h2>Chapters</h2><div class="chapters" id="chapters"></div></aside>
+  <div class="checklist">
+    <div class="section-top"><div class="section-heading"><h2 id="chapter-title"></h2><span id="chapter-name"></span></div>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" aria-label="Search missions in all chapters" placeholder="Search missions…" autocomplete="off"><kbd>/</kbd></label>
+    </div>
+    <div class="filters"><div class="chips" id="filters"></div><label class="switch-label"><input type="checkbox" class="switch" id="hide-done" role="switch">Hide completed</label></div>
+    <div id="reminder"></div><div id="rows"></div>
+  </div>
+</section>
+<section id="atlas" hidden>
+  <div class="section-top"><div class="section-heading"><h2>Heist map</h2><span id="pin-count"></span></div>
+    <button class="plain" id="resume">Back to missions</button></div>
+  <p class="map-note">Choose a location to see its pin. Open <strong>Spoiler</strong> for codes, access and loot. Map checks are separate from chapter progress.</p>
+  <div class="atlas-grid">
+    <div class="map-side">
+      <label class="search"><svg><use href="#i-search"/></svg><input id="map-search" type="search" placeholder="Search all locations…" aria-label="Search all locations"></label>
+      <div class="map-controls"><label class="select"><select id="group" aria-label="Location category"></select><svg><use href="#i-down"/></svg></label>
+      <label class="switch-label"><input type="checkbox" id="hide-pins" class="switch" role="switch">Hide completed</label></div>
+      <div id="pinlist" tabindex="0" aria-label="Locations"></div>
+    </div>
+    <div id="board"></div>
+  </div>
+</section>
+<footer><span>GTA VI Tracker <span aria-hidden="true">·</span> Unofficial offline guide</span><button class="text-btn" id="about">Guide notes &amp; sources</button></footer>
+</main>
+<dialog id="prefs" aria-labelledby="prefs-title">
+  <div class="section-top"><h2 id="prefs-title">Settings &amp; backups</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <h3>Local progress</h3><p id="save-note"></p>
+  <div class="actions"><button id="export" class="filled"><svg><use href="#i-backup"/></svg>Export backup</button><button id="import" class="plain"><svg><use href="#i-import"/></svg>Import backup</button></div>
+  <input type="file" id="upload" accept=".json,application/json" hidden>
+  <div id="restore" hidden><p id="restore-note"></p><div class="actions"><button id="apply" class="filled">Replace progress</button><button class="plain" id="cancel">Cancel</button></div></div>
+  <p id="backup-status" role="status"></p>
+  <h3>Game edition</h3>
+  <label class="switch-label"><input id="ultimate" role="switch" class="switch" type="checkbox">Include Ultimate Edition content</label>
+  <p>Hidden edition entries keep their check marks and stay out of the totals.</p>
+  <button class="text-btn" id="info">Guide notes &amp; sources</button>
+</dialog>
+<dialog id="notes" aria-labelledby="notes-title">
+  <div class="section-top"><h2 id="notes-title">Guide notes &amp; sources</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <h3>How to read the checklist</h3>
+  <p>The percentage tracks your checked story tasks, side missions and individual pickups. Missables overlap those groups. It differs from Rockstar’s in-game 100% counter. Some tasks depend on earlier choices or your edition.</p>
+  <p>The route gives a suggested order. Parallel missions can appear in another order. Side strands are grouped by their starting chapter and can continue later. Prioritize hourglass icons and keep a separate manual save before each cutoff.</p>
+  <p>Mission titles and short timing cues are visible. Each guide opens individually. Search covers titles, never hidden steps. Select an amber reminder to review tasks due before or during a mission. Exact expiry times are not known for every event.</p>
+  <h3>Map accuracy</h3>
+  <p>Pins show a relevant venue, pickup, or objective. An “Area” pin marks a district center. Some tasks are phone-only. Check the in-game marker for the final approach. Nearby safes are matched by distance and may belong to a neighboring building or another floor.</p>
+  <p>Published codes can vary by version or run. Prefer in-game clues. Some markers share a building or represent different floors. The map includes conditional sites and locations outside the game’s robbery counters. Select the map icon inside the map to see the whole state.</p>
+  <h3>Sources · December 2026</h3>
+  <p>Walkthroughs compiled from GTABase’s GTA VI story, Strangers and chapter guides, PowerPyx’s GTA VI walkthrough, weapons and robberies guides, and GTA Wiki’s mission lists. Coverage reflects documented content and may change as discoveries are made.</p>
+  <p>Map and marker data adapted from gta6.gg/map, GTAVIMap by Jean Ropke (jeanropke.github.io/GTAVIMap) and GTADB.org and contributors (gtageolib). CC BY 4.0, creativecommons.org/licenses/by/4.0/. Tiles assembled and compressed, pins filtered, labeled and matched to missions. Game imagery and marks belong to their respective owners.</p>
+  <p>Original illustrated backgrounds. Roboto Flex is included under the SIL Open Font License.</p>
+  <details><summary>Font license</summary><pre>@@LICENSE@@</pre></details>
+</dialog>
+<dialog id="location" aria-label="Mission location"><div class="section-top"><h2 id="location-title">Mission location</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div><div id="mission-board"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript in your browser to use the offline tracker.</noscript>
+<script>
+'use strict';
+const GUIDE=@@GUIDE@@;
+const PLACES=@@PLACES@@;
+@@MODEL@@
+@@MAP@@
+@@APP@@
+</script>
+</body></html>
