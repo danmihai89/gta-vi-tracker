@@ -61,6 +61,17 @@ function restoreEdits(run, copy, allowed, missIds) {
   return edits;
 }
 
+// Guide order proposes checks for review. Parallel jobs may be unfinished.
+function completionPlan(rows, done, id) {
+  const index = rows.findIndex(r=>r.id===id);
+  if(index<1 || rows[index].type!=='story' || done.has(id))return null;
+  const story = rows.slice(0,index).filter(r=>r.type==='story' && !r.missable && !done.has(r.id));
+  if(!story.length)return null;
+  // During-mission pickups are listed just after their parent in the guide.
+  const missables = rows.filter((r,i)=>r.missable && (i<index || r.before===id));
+  return {story,missables};
+}
+
 // Order suggests what to try next. It cannot prove a parallel mission expired.
 function planRoute(rows, done, review) {
   const index = new Map(rows.map((r,i)=>[r.id,i]));

@@ -20,19 +20,25 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').hidden=true,3200);
 }
-function mark(id,checked) {
+function mark(id,checked,additional=[]) {
   if(byId.get(id)?.type==='collectible'){
     saveRecord('found',id,checked||null);
     refreshPin(id);return;
   }
   if(!allowed.has(id))return;
-  const edits=[[runKey(activeRun,id),checked||null]];
-  if(missIds.has(id))edits.push([runKey(activeRun,'@review/'+id),null]);
+  // The target stays first for history. Its entire review is one undoable edit.
+  const edits=[];
+  for(const key of [id,...additional]){
+    edits.push([runKey(activeRun,key),checked||null]);
+    if(missIds.has(key))edits.push([runKey(activeRun,'@review/'+key),null]);
+  }
   persist(edits);
   if(view==='map'){if(isMission(id))renderMissions();refreshPin(id);return}
   const reminders=checked && route.alerts.get(id);
   renderMissions('check-'+id);
-  if(reminders?.length && reminders.every(r=>r.window==='during')){
+  if(additional.length){
+    toast((additional.length+1)+' entries completed. Undo in Tracker → History.');
+  }else if(reminders?.length && reminders.every(r=>r.window==='during')){
     toast('Check Missables for '+reminders.length+' unchecked '+(reminders.length===1?'pickup':'pickups')+' during '+byId.get(id).title+'.');
   }
 }

@@ -35,6 +35,16 @@ Existing single-playthrough saves appear under **Playthrough 1**. The first play
 
 The checklist measures the guide's coverage. Rockstar's in-game percentage uses its own criteria. Some entries depend on choices, and some side missions continue beyond the chapter where their story line begins.
 
+### Catch up on missions
+
+Check a story mission after skipping earlier checks and **Catch up on missions** opens before anything is saved. The review uses your full playthrough, even when a search or filter hides some rows.
+
+1. Review the preselected story missions across earlier chapters and the current chapter. Parallel missions can be played in a different order, so uncheck any you haven't finished. Side jobs and missables are never preselected.
+2. Check any **Missables** you completed through this mission, including pickups during it. On a phone, switch between **Story** and **Missables**. Already completed missables are read-only. Only the ones you select lose their prior manual decisions.
+3. Choose **Mark … complete** to save the current mission and your selections together. The count includes the current mission. **This mission only** ignores all other selections. **Cancel** or Escape leaves the checklist unchanged.
+
+**Tracker → History → Undo** reverses the whole update, including prior manual decisions. Unchecking a mission individually still changes only that entry. Checking off a side job, a pickup or a map location never fills in the story.
+
 ### Included content
 
 | Checklist or map | Standard | With Ultimate Edition |
@@ -59,7 +69,7 @@ The planner uses your furthest checked story entry in the guide's suggested orde
 1. Open **Missables → At risk** before starting a story mission. Look for timing cues such as *Before* and *During*. Some timed opportunities have no known closing mission. Follow the in-game call, message or hourglass prompt.
 2. Select an amber reminder on a mission to see unfinished tasks linked to it. Use **Return to** to get back to the mission.
 3. Make a separate manual save in the game before a **Point of no return**. The tracker warns when you try to check off a cutoff or a mission with an unresolved pre-mission deadline. It also checks earlier unresolved story windows at chapter cutoffs.
-4. Choose **Review first** to inspect the list, **Mark complete** to record only the selected mission, or **Cancel** to leave it unchecked. A mission with only in-mission pickups shows an inline reminder and a brief follow-up notice.
+4. Choose **Review first** to leave the dialog and inspect the linked reminders, or **Cancel** to leave the mission unchecked. **Mark complete** records the current mission. When the same dialog offers [catch-up](#catch-up-on-missions), review the selected entries or choose **This mission only**. In-mission pickups also have inline reminders.
 
 A warning cannot interrupt the game. Check the plan **before** playing the mission. An **Estimated window** is a recommended time to act, and actual availability may differ.
 

@@ -346,6 +346,47 @@ nav{order:3}
 #warning-list{max-height:37dvh;overflow:auto;scrollbar-color:#74604f transparent}
 #warning-list>div{display:grid;gap:4px;background:#382e28;color:#ffdaa4;padding:12px 15px;margin-bottom:5px;border-radius:13px}
 #warning-list small{color:#e4d7cb}
+#warning.catching-up[open]{display:flex;flex-direction:column;width:min(880px,95vw);max-width:95vw;max-height:95dvh}
+#warning .section-top{flex-wrap:nowrap}
+.catching-up #warning-body{overflow:auto;scrollbar-color:#625c70 transparent}
+.catching-up .warning-actions{padding-top:10px}
+.catching-up .slot-cue{margin-bottom:0}
+#warning-copy strong{color:var(--ink)}
+.catching-up #warning-copy{color:var(--gold);margin-bottom:4px}
+.catching-up #warning-copy strong{color:var(--pink-soft);font-size:1.08rem}
+#catch-up p{margin:0 0 16px;font-size:.95rem}
+#catch-tabs{display:none}
+.catch-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.catch-columns section{min-width:0}
+.catch-columns h3{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px}
+.catch-columns h3 span{font-size:.87rem;font-weight:550;color:var(--muted)}
+.catch-list{max-height:40dvh;overflow:auto;scrollbar-color:#625c70 transparent;border-radius:16px;background:var(--surface);scroll-padding:8px}
+.catch-row{display:flex;align-items:center;min-height:56px;padding:8px 12px 8px 3px;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.catch-row+.catch-row{border-top:1px solid var(--line)}
+.catch-row:hover,.catch-row:focus-within{background:#302e3a}
+.catch-row:has(:disabled){opacity:.7;cursor:default}
+.catch-row strong,.catch-row small{display:block;line-height:1.35}
+.catch-row strong{font-size:.97rem;font-weight:590}
+.catch-row small{color:var(--muted);font-size:.84rem;margin-top:3px}
+.catch-row.due:not(:has(:checked)) strong{color:var(--gold)}
+.warning-actions{justify-content:flex-end}
+#review-first{margin-right:auto}
+@media(max-width:720px){
+  #warning.catching-up{padding:14px}
+  #warning.catching-up h2{font-size:1.16rem}
+  #catch-up p{font-size:.89rem;line-height:1.4;margin-bottom:12px}
+  .catching-up #warning-copy{margin:4px 0;font-size:.92rem}
+  #catch-tabs{display:flex;background:var(--surface);padding:4px;gap:3px;border-radius:18px;margin-bottom:8px}
+  #catch-tabs button{border-radius:14px;min-height:44px;flex:1;flex-wrap:wrap;gap:3px 7px;font-size:.93rem;font-weight:580}
+  #catch-tabs span{font-size:.81rem;font-weight:480}
+  #catch-tabs [aria-pressed=true]{color:var(--pink-soft);background:#4b3042}
+  .catch-columns{display:block}
+  .catch-columns h3,[data-panel="catch-story"] #catch-missables,[data-panel="catch-missables"] #catch-story{display:none}
+  .catch-list{max-height:31dvh}
+  .catching-up .warning-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .catching-up .warning-actions button{font-size:.9rem;padding-inline:7px;margin:0}
+  .catching-up #review-first[hidden]+button{grid-column:1/-1;order:1}
+}
 #report .select{margin-top:18px}
 #report-chapter{background:#19191f;text-overflow:ellipsis}
 .report-total{display:flex;gap:14px;align-items:baseline;color:var(--muted);margin:16px 0}
@@ -656,11 +697,35 @@ button:disabled{cursor:default;opacity:.5}
   <label class="select"><select id="report-chapter" aria-label="Report chapter"></select><svg><use href="#i-down"/></svg></label><div id="report-body"></div>
 <div class="actions"><button class="text-btn" data-tool="goals">In-game 100%</button><button class="text-btn" data-tool="awards">Awards</button><button class="text-btn" data-tool="journal">Journal</button></div>
 </dialog>
-<dialog id="warning" aria-labelledby="warning-title">
+<dialog id="warning" aria-labelledby="warning-title" aria-describedby="warning-copy">
   <div class="section-top"><h2 id="warning-title">Before you continue</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div id="warning-body">
   <p id="warning-copy"></p><div id="warning-list"></div>
+  <div id="catch-up" hidden>
+    <p>Uncheck any story missions you haven't finished. Select only the missables you completed.</p>
+    <div id="catch-tabs" role="group" aria-label="Review checklist">
+      <button aria-controls="catch-story">Story <span data-count="story"></span></button>
+      <button aria-controls="catch-missables">Missables <span data-count="missables"></span></button>
+    </div>
+    <div class="catch-columns">
+      <section id="catch-story" aria-label="Earlier story missions">
+        <h3>Earlier story <span data-count="story"></span></h3>
+        <div class="catch-list"></div>
+      </section>
+      <section id="catch-missables" aria-label="Missables through this mission">
+        <h3>Missables <span data-count="missables"></span></h3>
+        <div class="catch-list"></div>
+      </section>
+    </div>
+  </div>
   <div id="warning-slot"></div>
-  <div class="actions"><button id="review-first" class="filled">Review first</button><button id="proceed" class="plain">Mark complete</button><button class="text-btn close">Cancel</button></div>
+  </div>
+  <div class="actions warning-actions">
+    <button id="review-first" class="plain">Review first</button>
+    <button class="text-btn close">Cancel</button>
+    <button id="only-current" class="plain" hidden>This mission only</button>
+    <button id="proceed" class="filled" aria-live="polite">Mark complete</button>
+  </div>
 </dialog>
 <dialog id="decision" aria-labelledby="decision-title">
   <div class="section-top"><h2 id="decision-title">Review missable</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
@@ -863,6 +928,17 @@ function restoreEdits(run, copy, allowed, missIds) {
   for (const id of allowed) edits.push([runKey(run,id),done.has(id) || null]);
   for (const id of missIds) edits.push([runKey(run,'@review/'+id),copy.review?.[id] || null]);
   return edits;
+}
+
+// Guide order proposes checks for review. Parallel jobs may be unfinished.
+function completionPlan(rows, done, id) {
+  const index = rows.findIndex(r=>r.id===id);
+  if(index<1 || rows[index].type!=='story' || done.has(id))return null;
+  const story = rows.slice(0,index).filter(r=>r.type==='story' && !r.missable && !done.has(r.id));
+  if(!story.length)return null;
+  // During-mission pickups are listed just after their parent in the guide.
+  const missables = rows.filter((r,i)=>r.missable && (i<index || r.before===id));
+  return {story,missables};
 }
 
 // Order suggests what to try next. It cannot prove a parallel mission expired.
@@ -1251,13 +1327,15 @@ function historySubject(key){
 }
 function historyView(){
   const entries=logState(savedData,activeRun).entries;
+  const prefix=runKey(activeRun,'');
   const used=new Set();
   return toolHeader('History & undo','Last 40 changes in this playthrough. Undo later changes to the same record first. Imports start a new history.')+
     (entries.map(e=>{
       const blocked=e.changes.some(([k])=>used.has(k));
       for(const [k] of e.changes)used.add(k);
       const [key,before,after]=e.changes[0],label=changeLabel(activeRun,key);
-      const action=after===null?'removed':before===null?'added':'updated';
+      const count=e.changes.filter(([k])=>k.startsWith(prefix)&&isMission(k.slice(prefix.length))).length;
+      const action=count>1?count+' completed':after===null?'removed':before===null?'added':'updated';
       const subject=historySubject(key);
       return `<article class="record"><div><strong>${subject?esc(subject)+' · ':''}${esc(label)} · ${action}</strong>
         <small>${esc(new Date(e.time).toLocaleString())}${blocked?' · Later edit':''}</small></div>
@@ -2004,6 +2082,12 @@ async function loadProgress(initial=false,recovered=false){
   if(before!==revision)return false;
   const data=new Map(keys.result.map((key,i)=>[key,values.result[i]]));
   if(!initial&&data.size===savedData.size&&[...data].every(([k,v])=>equalValue(savedData.get(k),v)))return false;
+  // A reminder edit can refresh this tab while the mission review is open.
+  // Its old selections must never be submitted against the new history token.
+  if($('warning').open){
+    $('warning').close();
+    toast('Progress changed. Review the mission again.');
+  }
   savedData=data;
   runs=new Map([['main','Playthrough 1']]);
   for(const [key,name] of data){
@@ -2408,17 +2492,69 @@ function openReport(){
   $('report-chapter').value=String(chapter);
   drawReport();$('report').showModal();
 }
+function catchRow(r,urgent){
+  const completed=done.has(r.id);
+  const cue=[r.chapter===0?r.when:chapterLabel(r.chapter)];
+  if(r.cutoff)cue.push('Point of no return');
+  if(r.missable){
+    const state=route.states.get(r.id);
+    if(completed||state.manual)cue.push(stateLabel(state));
+    if(!completed)cue.push(r.when);
+  }
+  return `<label class="catch-row${urgent?' due':''}">
+    <span class="box"><input type="checkbox" value="${r.id}" ${completed?'checked disabled':r.missable?'':'checked'}>${icon('check')}</span>
+    <span><strong>${esc(r.title)}</strong><small>${esc(cue.join(' · '))}</small></span></label>`;
+}
+function catchCounts(){
+  let total=1; // The explicitly checked mission.
+  for(const name of ['story','missables']){
+    const list=$('catch-'+name);
+    const count=list.querySelectorAll('input:enabled:checked').length;
+    const available=list.querySelectorAll('input:enabled').length;
+    for(const label of $('catch-up').querySelectorAll('[data-count="'+name+'"]')){
+      label.textContent=count+' / '+available;
+    }
+    total+=count;
+  }
+  $('proceed').textContent='Mark '+total+' complete';
+}
+function showCatchList(id){
+  $('catch-up').dataset.panel=id;
+  for(const b of $('catch-tabs').children)b.setAttribute('aria-pressed',String(b.getAttribute('aria-controls')===id));
+}
+function showCatchUp(plan,alerts){
+  const due=new Set(alerts.map(r=>r.id));
+  for(const name of ['story','missables']){
+    const list=$('catch-'+name).querySelector('.catch-list');
+    // Keep the checkpoint warnings visible above older opportunities.
+    const rows=name==='story'?plan.story:[...alerts,...plan.missables.filter(r=>!due.has(r.id))];
+    list.innerHTML=rows.map(r=>catchRow(r,due.has(r.id))).join('');
+  }
+  showCatchList('catch-story');
+  catchCounts();
+}
 function inspectWarning(row){
   const alerts=route.alerts.get(row.id)||[];
-  if(!row.cutoff&&!alerts.some(r=>r.window!=='during'))return false;
+  const warn=row.cutoff||alerts.some(r=>r.window!=='during');
+  const plan=completionPlan(selected(),done,row.id);
+  if(!warn&&!plan)return false;
   $('warning').dataset.item=row.id;
-  $('warning-slot').innerHTML=slotCue(row,true);
-  $('warning-copy').textContent=row.title+' · '+(row.cutoff?'Point of no return. ':'')+(alerts.length?
-    alerts.length+' unchecked '+(alerts.length===1?'opportunity':'opportunities')+' to review before moving on.':'All linked reminders are accounted for.');
-  $('warning-list').innerHTML=alerts.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.when)+'</small></div>').join('');
+  $('warning').classList.toggle('catching-up',!!plan);
+  $('warning-title').textContent=plan?'Catch up on missions':'Before you continue';
+  $('warning-slot').innerHTML=warn?slotCue(row,true):'';
+  const notice=(row.cutoff?'Point of no return. ':'')+(alerts.length?
+    alerts.length+(alerts.length===1?' reminder':' reminders')+' at this checkpoint.':warn?'All linked reminders are accounted for.':'');
+  $('warning-copy').innerHTML='<strong>'+esc(row.title)+'</strong>'+(notice?' · '+esc(notice):'');
+  $('warning-list').innerHTML=plan?'':alerts.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.when)+'</small></div>').join('');
+  $('catch-up').hidden=$('only-current').hidden=!plan;
+  if(plan)showCatchUp(plan,alerts);
+  else $('proceed').textContent='Mark complete';
   $('review-first').hidden=!alerts.length;
   $('warning-list').scrollTop=0;
   $('warning').showModal();
+  $('warning').scrollTop=0;
+  $('warning-body').scrollTop=0;
+  for(const list of $('catch-up').querySelectorAll('.catch-list'))list.scrollTop=0;
   return true;
 }
 function seeReminders(id){
@@ -2440,9 +2576,13 @@ function bindPlanner(){
   $('report-chapter').innerHTML=CHAPTERS.map((name,i)=>'<option value="'+i+'">'+chapterLabel(i)+' · '+esc(name)+'</option>').join('');
   $('report-chapter').onchange=drawReport;
   $('review-first').onclick=()=>{$('warning').close();seeReminders($('warning').dataset.item)};
-  $('proceed').onclick=()=>{
+  $('catch-up').onchange=catchCounts;
+  for(const b of $('catch-tabs').children)b.onclick=()=>showCatchList(b.getAttribute('aria-controls'));
+  $('only-current').onclick=$('proceed').onclick=e=>{
     const id=$('warning').dataset.item;
-    $('warning').close();mark(id,true);
+    const additional=e.currentTarget===$('proceed')&&!$('catch-up').hidden?
+      Array.from($('catch-up').querySelectorAll('input:enabled:checked'),input=>input.value):[];
+    $('warning').close();mark(id,true,additional);
   };
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');
@@ -2493,19 +2633,25 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').hidden=true,3200);
 }
-function mark(id,checked) {
+function mark(id,checked,additional=[]) {
   if(byId.get(id)?.type==='collectible'){
     saveRecord('found',id,checked||null);
     refreshPin(id);return;
   }
   if(!allowed.has(id))return;
-  const edits=[[runKey(activeRun,id),checked||null]];
-  if(missIds.has(id))edits.push([runKey(activeRun,'@review/'+id),null]);
+  // The target stays first for history. Its entire review is one undoable edit.
+  const edits=[];
+  for(const key of [id,...additional]){
+    edits.push([runKey(activeRun,key),checked||null]);
+    if(missIds.has(key))edits.push([runKey(activeRun,'@review/'+key),null]);
+  }
   persist(edits);
   if(view==='map'){if(isMission(id))renderMissions();refreshPin(id);return}
   const reminders=checked && route.alerts.get(id);
   renderMissions('check-'+id);
-  if(reminders?.length && reminders.every(r=>r.window==='during')){
+  if(additional.length){
+    toast((additional.length+1)+' entries completed. Undo in Tracker → History.');
+  }else if(reminders?.length && reminders.every(r=>r.window==='during')){
     toast('Check Missables for '+reminders.length+' unchecked '+(reminders.length===1?'pickup':'pickups')+' during '+byId.get(id).title+'.');
   }
 }

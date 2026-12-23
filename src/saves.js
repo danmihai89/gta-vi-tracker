@@ -55,6 +55,12 @@ async function loadProgress(initial=false,recovered=false){
   if(before!==revision)return false;
   const data=new Map(keys.result.map((key,i)=>[key,values.result[i]]));
   if(!initial&&data.size===savedData.size&&[...data].every(([k,v])=>equalValue(savedData.get(k),v)))return false;
+  // A reminder edit can refresh this tab while the mission review is open.
+  // Its old selections must never be submitted against the new history token.
+  if($('warning').open){
+    $('warning').close();
+    toast('Progress changed. Review the mission again.');
+  }
   savedData=data;
   runs=new Map([['main','Playthrough 1']]);
   for(const [key,name] of data){

@@ -97,17 +97,69 @@ function openReport(){
   $('report-chapter').value=String(chapter);
   drawReport();$('report').showModal();
 }
+function catchRow(r,urgent){
+  const completed=done.has(r.id);
+  const cue=[r.chapter===0?r.when:chapterLabel(r.chapter)];
+  if(r.cutoff)cue.push('Point of no return');
+  if(r.missable){
+    const state=route.states.get(r.id);
+    if(completed||state.manual)cue.push(stateLabel(state));
+    if(!completed)cue.push(r.when);
+  }
+  return `<label class="catch-row${urgent?' due':''}">
+    <span class="box"><input type="checkbox" value="${r.id}" ${completed?'checked disabled':r.missable?'':'checked'}>${icon('check')}</span>
+    <span><strong>${esc(r.title)}</strong><small>${esc(cue.join(' · '))}</small></span></label>`;
+}
+function catchCounts(){
+  let total=1; // The explicitly checked mission.
+  for(const name of ['story','missables']){
+    const list=$('catch-'+name);
+    const count=list.querySelectorAll('input:enabled:checked').length;
+    const available=list.querySelectorAll('input:enabled').length;
+    for(const label of $('catch-up').querySelectorAll('[data-count="'+name+'"]')){
+      label.textContent=count+' / '+available;
+    }
+    total+=count;
+  }
+  $('proceed').textContent='Mark '+total+' complete';
+}
+function showCatchList(id){
+  $('catch-up').dataset.panel=id;
+  for(const b of $('catch-tabs').children)b.setAttribute('aria-pressed',String(b.getAttribute('aria-controls')===id));
+}
+function showCatchUp(plan,alerts){
+  const due=new Set(alerts.map(r=>r.id));
+  for(const name of ['story','missables']){
+    const list=$('catch-'+name).querySelector('.catch-list');
+    // Keep the checkpoint warnings visible above older opportunities.
+    const rows=name==='story'?plan.story:[...alerts,...plan.missables.filter(r=>!due.has(r.id))];
+    list.innerHTML=rows.map(r=>catchRow(r,due.has(r.id))).join('');
+  }
+  showCatchList('catch-story');
+  catchCounts();
+}
 function inspectWarning(row){
   const alerts=route.alerts.get(row.id)||[];
-  if(!row.cutoff&&!alerts.some(r=>r.window!=='during'))return false;
+  const warn=row.cutoff||alerts.some(r=>r.window!=='during');
+  const plan=completionPlan(selected(),done,row.id);
+  if(!warn&&!plan)return false;
   $('warning').dataset.item=row.id;
-  $('warning-slot').innerHTML=slotCue(row,true);
-  $('warning-copy').textContent=row.title+' · '+(row.cutoff?'Point of no return. ':'')+(alerts.length?
-    alerts.length+' unchecked '+(alerts.length===1?'opportunity':'opportunities')+' to review before moving on.':'All linked reminders are accounted for.');
-  $('warning-list').innerHTML=alerts.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.when)+'</small></div>').join('');
+  $('warning').classList.toggle('catching-up',!!plan);
+  $('warning-title').textContent=plan?'Catch up on missions':'Before you continue';
+  $('warning-slot').innerHTML=warn?slotCue(row,true):'';
+  const notice=(row.cutoff?'Point of no return. ':'')+(alerts.length?
+    alerts.length+(alerts.length===1?' reminder':' reminders')+' at this checkpoint.':warn?'All linked reminders are accounted for.':'');
+  $('warning-copy').innerHTML='<strong>'+esc(row.title)+'</strong>'+(notice?' · '+esc(notice):'');
+  $('warning-list').innerHTML=plan?'':alerts.map(r=>'<div><strong>'+esc(r.title)+'</strong><small>'+esc(r.when)+'</small></div>').join('');
+  $('catch-up').hidden=$('only-current').hidden=!plan;
+  if(plan)showCatchUp(plan,alerts);
+  else $('proceed').textContent='Mark complete';
   $('review-first').hidden=!alerts.length;
   $('warning-list').scrollTop=0;
   $('warning').showModal();
+  $('warning').scrollTop=0;
+  $('warning-body').scrollTop=0;
+  for(const list of $('catch-up').querySelectorAll('.catch-list'))list.scrollTop=0;
   return true;
 }
 function seeReminders(id){
@@ -129,9 +181,13 @@ function bindPlanner(){
   $('report-chapter').innerHTML=CHAPTERS.map((name,i)=>'<option value="'+i+'">'+chapterLabel(i)+' · '+esc(name)+'</option>').join('');
   $('report-chapter').onchange=drawReport;
   $('review-first').onclick=()=>{$('warning').close();seeReminders($('warning').dataset.item)};
-  $('proceed').onclick=()=>{
+  $('catch-up').onchange=catchCounts;
+  for(const b of $('catch-tabs').children)b.onclick=()=>showCatchList(b.getAttribute('aria-controls'));
+  $('only-current').onclick=$('proceed').onclick=e=>{
     const id=$('warning').dataset.item;
-    $('warning').close();mark(id,true);
+    const additional=e.currentTarget===$('proceed')&&!$('catch-up').hidden?
+      Array.from($('catch-up').querySelectorAll('input:enabled:checked'),input=>input.value):[];
+    $('warning').close();mark(id,true,additional);
   };
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');

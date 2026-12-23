@@ -59,6 +59,78 @@ try{
   const gotoMap=async mode=>{await click('[data-view=map]');await click('[data-mode='+mode+']')};
   const tool=async key=>{await click('[data-view=tools]');await click('#tool-tabs [data-tool='+key+']')};
   const visible=()=>l('body').innerText();
+
+  // Review a jump with an existing check, a pickup and two manual decisions.
+  await click('#check-m4');
+  assert.ok(await l('#warning').isVisible());
+  await click('#only-current');
+  await click('[data-review=m13]');await click('[data-decision=missed]');
+  await click('[data-review=m12]');await click('[data-decision=open]');
+  await fill('#query','Trailer cash');await click('#check-mcash');
+  await fill('#query','Coming Home');await idle();
+  const beforeCatch=await dump();
+  await l('#check-m18').press('Space');
+  assert.ok(await l('#warning').isVisible());assert.ok(!await l('#check-m18').isChecked());
+  const proposed=()=>l('#catch-up input:checked:not(:disabled)').evaluateAll(inputs=>inputs.map(i=>i.value));
+  assert.deepEqual(await proposed(),['m0','m1','m2','m3','m5','m6','m9','m10','m11']);
+  assert.equal(await l('#catch-up input[value=m4]').count(),0);
+  assert.ok(await l('#catch-up input[value=mcash]').isDisabled());
+  assert.ok(await l('#catch-up input[value=mcash]').isChecked());
+  assert.equal(await l('#catch-up input[value=m22]').count(),0);
+  assert.match(await l('#warning').innerText(),/Coming Home/);
+  assert.match(await l('#warning').innerText(),/Confirmed missed/);
+  assert.doesNotMatch(await l('#warning').ariaSnapshot(),/0420|Walkthrough/);
+  await l('#catch-up input[value=m13]').press('Space');
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await dump(),beforeCatch);
+  assert.ok(await page.evaluate(()=>document.activeElement.id==='check-m18'));
+  await click('#check-m18');
+  assert.ok(!await l('#catch-up input[value=m13]').isChecked());
+  await click('#catch-up input[value=m2]');
+  await click('#catch-up input[value=m13]');
+  await shot('catch-up');
+  assert.match(await l('#proceed').innerText(),/10/);
+  await click('#proceed');await idle();
+  assert.equal(await l('#query').inputValue(),'Coming Home');
+  assert.deepEqual(await page.evaluate(()=>[...done].sort()),['m0','m1','m10','m11','m13','m18','m3','m4','m5','m6','m9','mcash']);
+  assert.deepEqual(await page.evaluate(()=>[...review]),[['m12','open']]);
+  assert.equal(await l('#overall').getAttribute('value'),'12');
+  await reload();await tool('history');
+  assert.match(await l('#tool-body article').first().innerText(),/Coming Home.*10/);
+  await click('[data-undo]');await page.waitForFunction(()=>!done.has('m18'));
+  assert.deepEqual(await page.evaluate(()=>[[...done].sort(),review.get('m12'),review.get('m13')]),[['m4','mcash'],'open','missed']);
+  // Undo the test setup and check that the original route returns.
+  for(let n=4;n>0;n--){
+    await click('[data-undo]');await page.waitForFunction(n=>document.querySelectorAll('[data-undo]').length===n-1,n);
+  }
+  await click('[data-view=missions]');
+  assert.equal(await l('#overall').getAttribute('value'),'0');
+
+  // An older preview must never overwrite a change made in another tab.
+  await click('#check-m18');await click('#catch-up input[value=m13]');
+  const concurrent=await context.newPage();await concurrent.goto(url);
+  await concurrent.locator('[data-review=m13]').click();
+  await concurrent.locator('[data-decision=missed]').click();
+  await concurrent.waitForFunction(()=>pendingWrites===0);
+  const outside=await dump();
+  await click('#proceed');await idle();
+  assert.deepEqual(await dump(),outside);
+  assert.equal(await page.evaluate(()=>review.get('m13')),'missed');
+  assert.equal(await l('#overall').getAttribute('value'),'0');
+  // A reminder edit can trigger a conflict refresh before confirmation.
+  await click('#check-m18');await click('#catch-up input[value=m12]');
+  await concurrent.locator('[data-review=m12]').click();
+  await concurrent.locator('[data-decision=missed]').click();
+  await concurrent.waitForFunction(()=>pendingWrites===0);
+  const updated=await dump();
+  await click('#warning [data-dismiss]');await idle();
+  assert.ok(await l('#warning').isHidden(),'discard the review when a conflicting reminder reloads progress');
+  assert.equal(await page.evaluate(()=>review.get('m12')),'missed','stale review overwrote a newer manual decision');
+  assert.deepEqual(await dump(),updated);
+  await concurrent.close();
+  await tool('history');await click('[data-undo]');await page.waitForFunction(()=>review.size===1);
+  await click('[data-undo]');await page.waitForFunction(()=>review.size===0);
+
   await gotoMap('directory');
   await select('#availability','published');await select('#group','doors');
   await fill('#map-search','Sandy Dreams');await shot('directory');
@@ -131,9 +203,9 @@ await tool('goals');
   const first=await l('#tool-body article').first().getAttribute('id');
   await click('[data-action=down]');assert.notEqual(await l('#tool-body article').first().getAttribute('id'),first);
   await click('[data-action=totals]');assert.match(await visible(),/\$305/);
-  await click('[data-view=missions]');await click('#check-m11');await click('#check-m18');
+  await click('[data-view=missions]');await click('#check-m11');await click('#only-current');await click('#check-m18');
   await click('#warning [data-slot]');await fill('[name=label]','Before cutoff');await saveEditor();
-  assert.ok(!await l('#check-m18').isChecked());await click('#check-m18');await click('#proceed');
+  assert.ok(!await l('#check-m18').isChecked());await click('#check-m18');await click('#only-current');
   await click('[data-view=missables]');await click('[data-status=missed]');await click('[data-review=m13]');
   assert.match(await l('#decision').innerText(),/Recorded save/);
   await click('[data-decision=missed]');await tool('history');
@@ -211,15 +283,15 @@ await tool('goals');
     assert.equal(raw['@review/m13'],'missed');assert.equal(raw['@run/other/@review/m13'],'open');
   }
   // Old history rows must not undo newer work, even after an ABA change or a restore of identical checks.
-  await click('[data-view=missions]');await click('#check-m2');await idle();await tool('history');
+  await click('[data-view=missions]');await click('#check-m2');await click('#only-current');await idle();await tool('history');
   const second=await context.newPage();await second.goto(url);await second.locator('#row-m2').waitFor();
   const otherClick=s=>second.locator(s).first().click();
-  await otherClick('#check-m2');await otherClick('#check-m2');await second.waitForFunction(()=>pendingWrites===0);
+  await otherClick('#check-m2');await otherClick('#check-m2');await otherClick('#only-current');await second.waitForFunction(()=>pendingWrites===0);
   const recent=await dump();
   await click('[data-undo]');await page.waitForFunction(()=>$('toast').textContent.includes('Another tab'));
   assert.deepEqual(await dump(),recent);
   await click('#settings');await upload(legacy);await l('#restore').waitFor();
-  await otherClick('#check-m3');await second.waitForFunction(()=>pendingWrites===0);
+  await otherClick('#check-m3');await otherClick('#only-current');await second.waitForFunction(()=>pendingWrites===0);
   await click('#apply');await page.waitForFunction(()=>$('backup-status').textContent.includes('Progress changed'));
   assert.ok(await page.evaluate(()=>done.has('m3')));
   await click('#prefs .close');await tool('history');
@@ -267,7 +339,11 @@ await tool('goals');
   const m=s=>mobile.locator(s),tap=s=>m(s).first().tap();
   const fit=async label=>assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
     [...document.querySelectorAll('dialog[open],#pinlist,.record,.maprow')].every(el=>el.scrollWidth<=el.clientWidth+1)),label);
-  const snap=async name=>{if(process.env.QA_SHOTS)await mobile.screenshot({path:join(process.env.QA_SHOTS,'phone-'+name+'.png')})};
+  const snap=async name=>{if(process.env.QA_SHOTS)await mobile.screenshot({path:join(process.env.QA_SHOTS,'phone-'+name+'.png'),animations:'disabled'})};
+  const confirmVisible=async()=>assert.ok(await m('#proceed').evaluate(button=>{
+    const box=button.getBoundingClientRect(),dialog=button.closest('dialog').getBoundingClientRect();
+    return box.bottom<=dialog.bottom&&box.top>=dialog.top&&box.bottom<=innerHeight;
+  }),'Confirmation needs to stay visible while reviewing a long list');
   await mobile.goto(url);await m('#row-m11').waitFor();
   await tap('#playthroughs');await m('#rename-name').fill('W'.repeat(40));await tap('#rename-form button');
   await tap('[data-view=map]');await tap('[data-mode=collectibles]');await m('#group').selectOption('card');
@@ -296,8 +372,32 @@ await tool('goals');
     await tap('[data-mode=collectibles]');await m('#group').selectOption('underwater');await fit('phone map at '+width);
     await snap('map-'+width);
     await tap('[data-view=missions]');await tap('#check-m18');await fit('phone warning at '+width);
-    await mobile.keyboard.press('Escape');await tap('[data-view=tools]');
+    await confirmVisible();
+    await snap('catch-story-'+width);
+    await tap('#catch-tabs [aria-controls=catch-missables]');
+    assert.ok(!await m('#catch-story').isVisible());
+    await tap('#catch-missables input[value=m13]');
+    await fit('phone missables at '+width);await confirmVisible();await snap('catch-missables-'+width);
+    await tap('#catch-tabs [aria-controls=catch-story]');
+    await tap('#catch-story input[value=m2]');
+    assert.match(await m('#proceed').innerText(),/11/);
+    await tap('.warning-actions .close');
+    assert.ok(!await m('#check-m18').isChecked());await tap('[data-view=tools]');
   }
+  await mobile.setViewportSize({width:320,height:568});
+  await tap('[data-view=missions]');await tap('[data-chapter="5"]');await tap('#check-m135');
+  await confirmVisible();
+  assert.equal(await m('#catch-story input:checked').count(),110);
+  assert.equal(await m('#catch-missables input').count(),72);
+  await tap('#catch-tabs [aria-controls=catch-missables]');
+  await tap('#catch-missables input[value=mend]');
+  await tap('#proceed');await mobile.reload();await m('#check-m135').waitFor();
+  assert.ok(await m('#check-m135').isChecked());
+  assert.equal(await m('#overall').getAttribute('value'),'112');
+  assert.ok(await mobile.evaluate(()=>done.has('mend')&&!done.has('m130')&&!done.has('m13')&&!done.has('m139')));
+  await tap('#check-m135');assert.ok(!await m('#check-m135').isChecked());
+  await tap('#check-m135');assert.ok(!await m('#warning').isVisible());
+  assert.ok(await m('#check-m135').isChecked());
   await phone.close();
 
 // A mission may be a checkpoint for a pickup and have its own, later deadline.
@@ -360,7 +460,7 @@ await gotoMap('directory');await select('#group','doors');
     await loadProgress();
     await loadProgress();
   });
-  await recovered.locator('#check-m4').click();await recovered.waitForFunction(()=>pendingWrites===0);
+  await recovered.locator('#check-m4').click();await recovered.locator('#only-current').click();await recovered.waitForFunction(()=>pendingWrites===0);
   await recovered.reload();await recovered.locator('#row-m4').waitFor();
   assert.ok(await recovered.locator('#check-m4').isChecked());
   assert.ok(await recovered.evaluate(()=>{

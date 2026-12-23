@@ -29,7 +29,9 @@ try {
   if(process.env.PREVIOUS_HTML){
     await writeFile(file,await readFile(process.env.PREVIOUS_HTML));
     await page.goto(site);await ready();
-    await click('#check-m11');await click('#settings');await click('#ultimate');await click('#prefs .close');
+    await click('#check-m11');
+    if(await l('#only-current').isVisible())await click('#only-current');
+    await click('#settings');await click('#ultimate');await click('#prefs .close');
     await click('[data-view="map"]');await click('#pinlist input[data-id]');
     await page.evaluate(()=>new Promise((resolve,reject)=>{
       const tx=db.transaction('progress','readwrite');
@@ -44,14 +46,14 @@ try {
     assert.ok(await checked('#check-m11'));assert.ok(await checked('#ultimate'));
     await click('[data-view="map"]');assert.ok(await l('#pinlist input[data-id]').first().isChecked());
     await click('[data-view="missions"]');
-  } else await click('#check-m11');
+  } else {await click('#check-m11');await click('#only-current')}
   assert.equal(await l('.walk:visible').count(),0);
   await shots('planner');
   await click('#show-plan');await shots('plan-dialog');assert.match(await l('#plan-list').innerText(),/Buy Flowers/);
   await click('#plan-list [data-jump="m13"]');assert.equal(await l('.walk:visible').count(),0);
   await click('#check-m18');assert.ok(await l('#warning').isVisible());assert.ok(!await checked('#check-m18'));
   await shots('warning');await click('#review-first');assert.ok(await l('#row-m13').isVisible());
-  await click('[data-return="m18"]');await click('#check-m18');await click('#proceed');
+  await click('[data-return="m18"]');await click('#check-m18');await click('#only-current');
   await click('[data-view="missables"]');await click('[data-status="missed"]');
   assert.ok(await l('#row-m13').isVisible());assert.match(await l('#row-m13').innerText(),/Possibly missed/);
   await shots('missed');await click('[data-review="m13"]');await click('[data-decision="open"]');
@@ -63,7 +65,7 @@ try {
   await click('[data-report-list="missed"]');assert.ok(await l('#row-m13').isVisible());
   await click('#playthroughs');await l('#new-name').fill('Alternate');await click('#new-run');
   assert.equal(await l('#overall').getAttribute('value'),'0');assert.ok(!await checked('#check-m11'));
-  await click('#check-m2');await click('#settings');await click('#ultimate');await click('#prefs .close');
+  await click('#check-m2');await click('#only-current');await click('#settings');await click('#ultimate');await click('#prefs .close');
   await page.reload();await ready();assert.equal(await l('#run-name').innerText(),'Alternate');
   assert.ok(await checked('#check-m2'));await click('#playthroughs');await shots('runs');await click('[data-run="main"]');
   assert.ok(await checked('#check-m11'));assert.ok(await checked('#check-m18'));assert.ok(!await checked('#check-m2'));
@@ -158,6 +160,7 @@ try {
   await other.goto(site);await other.locator('#playthroughs').click();
   await other.locator('[data-run]:not([data-run="main"])').click();
   await other.locator('#check-m2').click();
+  await other.locator('#only-current').click();
   await page.evaluate(()=>loadProgress());
   assert.equal(await l('#run-name').textContent(),'Playthrough 1');
   await click('[data-chapter="1"]');await click('#check-m3');await page.reload();await ready();
@@ -170,7 +173,7 @@ try {
   await page.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));
   await page.reload();await ready();assert.ok(await l('#alert').isVisible());
   assert.match(await l('#storage').innerText(),/Session only/);
-  await click('#check-m1');assert.ok(await l('#toast').isVisible());
+  await click('#check-m1');await click('#only-current');assert.ok(await l('#toast').isVisible());
   await click('#settings');
   const [temporary]=await Promise.all([page.waitForEvent('download'),click('#export')]);
   assert.deepEqual(JSON.parse(await readFile(await temporary.path(),'utf8')).done,['m1']);

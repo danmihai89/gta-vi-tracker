@@ -110,13 +110,15 @@ function historySubject(key){
 }
 function historyView(){
   const entries=logState(savedData,activeRun).entries;
+  const prefix=runKey(activeRun,'');
   const used=new Set();
   return toolHeader('History & undo','Last 40 changes in this playthrough. Undo later changes to the same record first. Imports start a new history.')+
     (entries.map(e=>{
       const blocked=e.changes.some(([k])=>used.has(k));
       for(const [k] of e.changes)used.add(k);
       const [key,before,after]=e.changes[0],label=changeLabel(activeRun,key);
-      const action=after===null?'removed':before===null?'added':'updated';
+      const count=e.changes.filter(([k])=>k.startsWith(prefix)&&isMission(k.slice(prefix.length))).length;
+      const action=count>1?count+' completed':after===null?'removed':before===null?'added':'updated';
       const subject=historySubject(key);
       return `<article class="record"><div><strong>${subject?esc(subject)+' · ':''}${esc(label)} · ${action}</strong>
         <small>${esc(new Date(e.time).toLocaleString())}${blocked?' · Later edit':''}</small></div>

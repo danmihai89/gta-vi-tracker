@@ -128,11 +128,35 @@
   <label class="select"><select id="report-chapter" aria-label="Report chapter"></select><svg><use href="#i-down"/></svg></label><div id="report-body"></div>
 <div class="actions"><button class="text-btn" data-tool="goals">In-game 100%</button><button class="text-btn" data-tool="awards">Awards</button><button class="text-btn" data-tool="journal">Journal</button></div>
 </dialog>
-<dialog id="warning" aria-labelledby="warning-title">
+<dialog id="warning" aria-labelledby="warning-title" aria-describedby="warning-copy">
   <div class="section-top"><h2 id="warning-title">Before you continue</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div id="warning-body">
   <p id="warning-copy"></p><div id="warning-list"></div>
+  <div id="catch-up" hidden>
+    <p>Uncheck any story missions you haven't finished. Select only the missables you completed.</p>
+    <div id="catch-tabs" role="group" aria-label="Review checklist">
+      <button aria-controls="catch-story">Story <span data-count="story"></span></button>
+      <button aria-controls="catch-missables">Missables <span data-count="missables"></span></button>
+    </div>
+    <div class="catch-columns">
+      <section id="catch-story" aria-label="Earlier story missions">
+        <h3>Earlier story <span data-count="story"></span></h3>
+        <div class="catch-list"></div>
+      </section>
+      <section id="catch-missables" aria-label="Missables through this mission">
+        <h3>Missables <span data-count="missables"></span></h3>
+        <div class="catch-list"></div>
+      </section>
+    </div>
+  </div>
   <div id="warning-slot"></div>
-  <div class="actions"><button id="review-first" class="filled">Review first</button><button id="proceed" class="plain">Mark complete</button><button class="text-btn close">Cancel</button></div>
+  </div>
+  <div class="actions warning-actions">
+    <button id="review-first" class="plain">Review first</button>
+    <button class="text-btn close">Cancel</button>
+    <button id="only-current" class="plain" hidden>This mission only</button>
+    <button id="proceed" class="filled" aria-live="polite">Mark complete</button>
+  </div>
 </dialog>
 <dialog id="decision" aria-labelledby="decision-title">
   <div class="section-top"><h2 id="decision-title">Review missable</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>

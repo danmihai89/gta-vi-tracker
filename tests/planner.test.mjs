@@ -6,8 +6,53 @@ const read = name => readFileSync(new URL('../src/'+name,import.meta.url),'utf8'
 const guide=JSON.parse(read('guide.json')), places=JSON.parse(read('places.json'));
 const allIds=new Set([...guide,...places].map(r=>r.id));
 const missIds=new Set(guide.filter(r=>r.missable).map(r=>r.id));
-const model=()=>runInNewContext(read('model.js')+'\n;({planRoute,reportFor,runKey,decodeRun,restoreEdits,validateBackup})');
+const model=()=>runInNewContext(read('model.js')+'\n;({planRoute,reportFor,runKey,decodeRun,restoreEdits,validateBackup,completionPlan})');
 const plan=(ids=[],corrections={},ultimate=false)=>model().planRoute(guide.filter(r=>ultimate||!r.ultimate),new Set(ids),new Map(Object.entries(corrections)));
+
+test('catch-up uses prior story gaps across chapters and keeps missables out of the default selection',()=>{
+  const {completionPlan}=model();
+  const ids=rows=>Array.from(rows,r=>r.id);
+  const done=new Set(['m1','m4','mcash']);
+  const first=completionPlan(guide,done,'m11');
+  assert.deepEqual(ids(first.story),['m0','m2','m3','m5','m6','m9','m10']);
+  assert.deepEqual(ids(first.missables),['mcash','mcigar','m7','m8','msteps','mroof','mrail','mwall']);
+  assert.deepEqual([...done],['m1','m4','mcash']);
+  const late=completionPlan(guide,done,'m51');
+  assert.ok(ids(late.story).includes('m37'));
+  assert.ok(ids(late.story).includes('m49'));
+  assert.ok(!ids(late.story).includes('m39'));
+  assert.ok(ids(late.missables).includes('m39'));
+  assert.ok(!ids(late.missables).includes('m56'));
+  assert.equal(completionPlan(guide,done,'m4'),null);
+  assert.equal(completionPlan(guide,done,'m0'),null);
+  assert.equal(completionPlan(guide,done,'m139'),null);
+  assert.equal(completionPlan(guide,done,'mcigar'),null);
+  assert.equal(completionPlan(guide,done,'unknown'),null);
+  assert.equal(completionPlan(guide,new Set(['m0','m1']),'m2'),null);
+});
+
+test('catch-up includes current pickups, follows guide order instead of ID order, and honors edition visibility',()=>{
+  const {completionPlan}=model();
+  const has=(rows,id)=>rows.some(r=>r.id===id);
+  const preview=(id,ultimate=false)=>completionPlan(guide.filter(r=>ultimate||!r.ultimate),new Set(),id);
+  assert.ok(has(preview('m1').missables,'mcash'));
+  assert.ok(has(preview('m65').missables,'mwatch'));
+  assert.ok(!has(preview('m65').missables,'m65'));
+  assert.ok(has(preview('m110').story,'m111'));
+  assert.ok(!has(preview('m110').missables,'msqualo'));
+  assert.ok(has(preview('m110',true).missables,'msqualo'));
+  for(const ultimate of [true,false]){
+    const rows=guide.filter(r=>ultimate||!r.ultimate), done=new Set();
+    for(const row of rows.filter(r=>r.type==='story')){
+      assert.equal(completionPlan(rows,done,row.id),null,row.id);
+      if(!row.missable)done.add(row.id);
+    }
+    const end=preview('m135',ultimate);
+    assert.equal(end.story.length,110);
+    assert.equal(end.missables.length,ultimate?73:72);
+    assert.ok(end.story.every(r=>r.type==='story'&&!r.missable));
+  }
+});
 
 test('status changes with actual checkpoints, undo, completion and manual review',()=>{
   assert.equal(plan().next.id,'m0');
