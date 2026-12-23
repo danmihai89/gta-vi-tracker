@@ -32,10 +32,11 @@ function editJournal(id,mission=''){
 }
 function journalView(){
   const entries=newest('journal');
+  const links=[...new Set(entries.map(([,r])=>r.mission).filter(id=>id&&included(byId.get(id))))];
+  if(!links.includes(filters.mission))delete filters.mission;
   const summary=journalKinds.map(k=>k+' · '+entries.filter(([,r])=>r.kind===k).length).join('   /   ');
   const rows=entries.filter(([,r])=>(!filters.kind||filters.kind===r.kind)&&
     (!filters.follow||!!r.follow.trim())&&(!filters.mission||r.mission===filters.mission));
-  const links=[...new Set(entries.map(([,r])=>r.mission).filter(id=>id&&included(byId.get(id))))];
   return toolHeader('Crime & relationships',summary,
     filterMenu('kind','Event type',[['','All events'],...choices(journalKinds)])+
     filterMenu('follow','Follow-up',[['','Any follow-up'],['yes','With follow-up']])+
@@ -63,7 +64,8 @@ function editHeist(id,place){
   const past=logState(savedData,activeRun).entries.flatMap(e=>e.changes)
     .filter(([k])=>k.startsWith(runKey(activeRun,localPrefix+'heists/')))
     .map(([,before])=>before?.rank??-1);
-  const rank=old?.rank??(1+Math.max(orderedHeists().at(-1)?.[1].rank??-1,...past));
+  const list=orderedHeists();
+  const rank=old?.rank??(1+Math.max(list.at(-1)?.[1].rank??-1,...past));
   showEditor('Spoiler · Heist plan',
     selectField('place','Location',places.map(p=>[p.id,p.title+' · '+p.area]),row.place)+
     '<details id="site-intel"><summary>Spoiler · Site guide, codes and estimates</summary><div id="site-guide" class="reveal"></div></details>'+
@@ -73,7 +75,20 @@ function editHeist(id,place){
     numberField('expected','Expected take',row.expected)+numberField('actual','Actual take',row.actual)+numberField('costs','Costs',row.costs)+'</div><p id="run-net"></p>',
     data=>{
       for(const field of ['actual','expected','costs'])data[field]=data[field]===''?null:Number(data[field]);
-      return saveRecord('heists',id||newId(),{...data,rank});
+      if(whole(rank))return saveRecord('heists',id||newId(),{...data,rank});
+      // Imported ranks can already reach the V1 maximum. Compact only then,
+      // preserving the full order (including hidden sites) in one undoable edit.
+      const reserved=new Set(past);
+      let next=0;
+      const changes={};
+      for(const [key,run] of list){
+        while(reserved.has(next))next++;
+        if(run.rank!==next)changes[key]={...run,rank:next};
+        next++;
+      }
+      while(reserved.has(next))next++;
+      changes[newId()]={...data,rank:next};
+      return saveRecords('heists',changes);
     },id&&(()=>saveRecord('heists',id,null)));
   const fields=$('edit-form').elements;
   function siteGuide(){
@@ -117,7 +132,11 @@ function editSlot(id,target=''){
     field('label','Slot label',row.label,80,true)+selectField('chapter','Chapter',CHAPTERS.map((_,i)=>[i,chapterLabel(i)]),row.chapter)+
     missionField('last','Last mission',row.last,'Not recorded')+missionField('target','Before mission, deadline or choice',row.target,'Any in this chapter')+
     `<label>Local save time<input type="datetime-local" name="time" required value="${slotFormTime(row.time)}"></label>`,
-    data=>saveRecord('slots',id||newId(),{...data,chapter:Number(data.chapter),time:new Date(data.time).toISOString()}),
+    data=>{
+      const time=row.time&&data.time===slotFormTime(row.time)?row.time:new Date(data.time).toISOString();
+      if(slotFormTime(time)!==data.time)throw Error('Choose a valid local save time.');
+      return saveRecord('slots',id||newId(),{...data,chapter:Number(data.chapter),time});
+    },
     id&&(()=>saveRecord('slots',id,null)));
 }
 function slotCue(row,warning=false){
@@ -152,8 +171,9 @@ function toolAction(b){
     $('group').focus();
   }else if(action==='unlock'){
     const id=(records.settings.platform||'ps5')+'-'+key;
+    const focus=toolFocus('[data-action=unlock]',b);
     saveRecord('awards',id,records.awards[id]?null:true);
-    showTools();$('award-'+key)?.querySelector('[data-action=unlock]').focus({preventScroll:true});
+    showTools();focus();
   }else if(action==='count')editGoal(key);
   else if(action==='up'||action==='down')moveHeist(key,action==='up'?-1:1);
   else if(action.endsWith('-journal'))editJournal(key);

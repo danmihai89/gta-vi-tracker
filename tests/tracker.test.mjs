@@ -86,3 +86,16 @@ test('standalone build embeds local data and rejects network resources',()=>{
   assert.ok(s.includes('data:image/webp;base64,') && s.includes('data:font/woff2;base64,'));
   assert.ok(!s.includes('@@'));
 });
+
+test('the offline policy authorizes only the exact bundled script and uses reproducible line endings',async()=>{
+  const {createHash}=await import('node:crypto');
+  const html=read('index.html');
+  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length,1);
+  const digest=createHash('sha256').update(scripts[0][1]).digest('base64');
+  const policy=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(policy.match(/script-src ([^;]+)/)[1],"'sha256-"+digest+"'");
+  for(const name of ['default-src','connect-src','object-src','base-uri','form-action'])
+    assert.ok(policy.includes(name+" 'none'"));
+  assert.equal(html.includes('\r'),false);
+});

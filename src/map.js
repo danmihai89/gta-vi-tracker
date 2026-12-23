@@ -104,6 +104,7 @@ function makeMap(host, select) {
     if(key==='fit'){x=y=.5;scale=1;paint()}
   }
   frame.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
     const deltas={ArrowUp:[0,65],ArrowDown:[0,-65],ArrowLeft:[65,0],ArrowRight:[-65,0]};
     if (Object.hasOwn(deltas,e.key)) move(...deltas[e.key]);
     else if(['+','=','-'].includes(e.key)) control(e.key==='-'?'out':'in');
@@ -200,9 +201,12 @@ function pinDetails(p){
   for(const id of LINKS[p.id]||[])if(included(byId.get(id)))html+=sourceLink(id);
   return html;
 }
+function siteCodeLabel(p){
+  return codeLabels[codeType(p)]+(records.codes[p.id]?' · Recorded':'');
+}
 function pinRow(p){
   const open=opened.has(p.id),found=isFound(p.id);
-  const state=isSite(p)?`<div class="site-state"><span>${codeLabels[codeType(p)]}${records.codes[p.id]?' · Recorded':''}</span>
+  const state=isSite(p)?`<div class="site-state"><span>${siteCodeLabel(p)}</span>
     <button class="text-btn" data-solved="${p.id}" aria-pressed="${!!records.solved[p.id]}">${records.solved[p.id]?'Solved ✓':'Mark solved'}</button></div>`:'';
   return `<article id="pin-${p.id}" class="maprow${p.id===selectedPin?' selected':''}${found?' done':''}">
     <div class="pinrow"><label class="box"><input type="checkbox" data-id="${p.id}" aria-label="${p.layer?'Found':'Visited'} ${esc(p.title)}" ${found?'checked':''}>${icon('check')}</label>
@@ -227,20 +231,21 @@ function nearby(p){
   if(p?.x==null)return [];
   return shownPins.filter(q=>q.x!=null&&Math.hypot((q.x-p.x)*12,(q.y-p.y)*18)<24);
 }
-function pinActions(p){
-  const cluster=nearby(p);
+let pinCluster=[];
+function pinActions(p,cluster=nearby(p)){
+  pinCluster=cluster;
   $('near-pins').hidden=cluster.length<2;
   $('near-pins').textContent='Next nearby ('+cluster.length+')';
   $('back-pin').disabled=!p;
 }
-function choosePin(id,fromList=false){
+function choosePin(id,fromList=false,cluster){
   closePinDetails();
   const old=$('pin-'+selectedPin),row=$('pin-'+id);
   if(old){old.classList.remove('selected');old.querySelector('.pinselect').setAttribute('aria-pressed','false')}
   selectedPin=id;
   row.classList.add('selected');row.querySelector('.pinselect').setAttribute('aria-pressed','true');
   const p=shownPins.find(p=>p.id===id);
-  atlasMap.focus(p,8);pinActions(p);revealPinRow(id);
+  atlasMap.focus(p,8);pinActions(p,cluster);revealPinRow(id);
   if(fromList){
     $('board').firstElementChild.focus({preventScroll:true});
     $('board').scrollIntoView({block:'nearest'});
@@ -258,10 +263,60 @@ function updateMapCount(){
   $('pin-count').textContent=n+' of '+total+(mapMode==='collectibles'?' found':' visited')+' · '+(total-n)+' remaining';
 }
 function refreshPin(id){
-  if($('hide-pins').checked||$('site-status').value){showAtlas();return}
-  $('pin-'+id)?.classList.toggle('done',isFound(id));
-  $('board').querySelector('[data-pin="'+id+'"]')?.classList.toggle('visited',isFound(id));
+  const row=$('pin-'+id),dot=$('board').querySelector('[data-pin="'+id+'"]');
+  const found=isFound(id);
+  const excluded=mapMode==='directory'&&!matchesSite(byId.get(id),$('site-status').value,$('availability').value,records,done);
+  if(excluded||($('hide-pins').checked&&found)){
+    const neighbor=row.nextElementSibling||row.previousElementSibling;
+    const focus=row.contains(document.activeElement);
+    if(excluded)filteredPins=filteredPins.filter(p=>p.id!==id);
+    shownPins=shownPins.filter(p=>p.id!==id);
+    opened.delete(id);row.remove();dot?.remove();
+    if(!neighbor){
+      showAtlas();
+      if(focus)$('pinlist').querySelector('button').focus();
+      return;
+    }
+    if(selectedPin===id)choosePin(neighbor.querySelector('[data-select]').dataset.select);
+    else pinActions(shownPins.find(p=>p.id===selectedPin));
+    if(focus)neighbor.querySelector('input[data-id]').focus();
+  }else{
+    row.classList.toggle('done',found);
+    dot?.classList.toggle('visited',found);
+  }
   updateMapCount();
+}
+function leaveAtlas(){
+  closePinDetails();
+  $('pinlist').replaceChildren();
+  atlasMap.setPins([],null,1);
+  shownPins=[];filteredPins=[];pinCluster=[];
+}
+function refreshAtlas(keepDraft){
+  const input=keepDraft&&$('pinlist').querySelector('.code-form input');
+  const id=input&&input.value!==input.defaultValue&&input.form.dataset.site;
+  let adjusted=false;
+  if(id){
+    opened.add(id);
+    // Only the status and visit filters can change under an open code editor.
+    if(mapMode==='directory'&&!matchesSite(byId.get(id),$('site-status').value,'',records,done)){
+      $('site-status').value='';adjusted=true;
+    }
+    if($('hide-pins').checked&&isFound(id)){
+      $('hide-pins').checked=false;adjusted=true;
+    }
+  }
+  showAtlas();
+  if(!id)return;
+  const form=$('pin-'+id)?.querySelector('.code-form');
+  if(!form){opened.delete(id);return}
+  form.elements.code.value=input.value;
+  const note=document.createElement('p');
+  note.setAttribute('role','status');
+  note.textContent='Unsaved draft. Progress changed in another tab. '+
+    (adjusted?'A filter was cleared to keep this draft visible. ':'')+'Check your code before saving again.';
+  form.append(note);
+  revealPinRow(id);
 }
 function showAtlas(reset=false){
   atlasMap??=makeMap($('board'),choosePin);
@@ -276,7 +331,7 @@ function showAtlas(reset=false){
       if((group==='doors'&&p.type!=='door')||(group==='safes'&&p.type!=='safe')||
         !matchesSite(p,$('site-status').value,$('availability').value,records,done))return false;
     }else if(!types.includes(p.type)||(extra&&!extra(p)))return false;
-    const name=normalize([p.title,p.area,p.near,locationTypes[p.type]].join(' '));
+    const name=normalize([p.title,p.area,locationTypes[p.type],layerLabels[p.layer]].join(' '));
     return terms.every(t=>name.includes(t));
   });
   shownPins=filteredPins.filter(p=>!$('hide-pins').checked||!isFound(p.id));
@@ -318,13 +373,33 @@ function bindAtlas(){
     closePinDetails();revealPinRow(selectedPin);$('pin-'+selectedPin)?.querySelector('.pinselect').focus();
   };
   $('near-pins').onclick=()=>{
-    const cluster=nearby(shownPins.find(p=>p.id===selectedPin));
-    if(cluster.length)choosePin(cluster[(cluster.findIndex(p=>p.id===selectedPin)+1)%cluster.length].id);
+    const index=pinCluster.findIndex(p=>p.id===selectedPin);
+    if(index>=0)choosePin(pinCluster[(index+1)%pinCluster.length].id,false,pinCluster);
   };
-  function editSite(id,group,value){
-    saveRecord(group,id,value);
-    showAtlas();revealPinRow(id);
-    $('pin-'+id)?.querySelector(group==='codes'?'.spoiler':'[data-solved]').focus({preventScroll:true});
+  async function editSite(id,group,value){
+    const row=$('pin-'+id),form=row.querySelector('.code-form');
+    const saving=saveRecord(group,id,value);
+    if(saving===false)return;
+    if(group==='codes'&&saving){
+      form.inert=true;
+      try{
+        if(await saving===false||!row.isConnected)return;
+      }finally{form.inert=false}
+    }
+    refreshPin(id);
+    if(row.isConnected&&group==='solved'){
+      const button=row.querySelector('[data-solved]');
+      button.setAttribute('aria-pressed',String(!!value));
+      button.textContent=value?'Solved ✓':'Mark solved';
+    }else if(row.isConnected){
+      const site=byId.get(id);
+      row.querySelector('.site-state span').textContent=siteCodeLabel(site);
+      if(form.isConnected){
+        $('pin-details-'+id).innerHTML=pinDetails(site);
+        revealPinRow(id);
+        row.querySelector('.spoiler').focus({preventScroll:true});
+      }
+    }
     toast(group==='codes'?(value?'Discovery saved.':'Discovery removed.'):'Site status updated.');
   }
   $('pinlist').onsubmit=e=>{

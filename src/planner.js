@@ -51,10 +51,11 @@ function updateJourney(){
 function showPlan(){
   const pending=selected().filter(r=>!done.has(r.id)&&route.states.get(r.id)?.status!=='missed');
   const suggestions=[...route.suggestions];
-  if(!suggestions.length)suggestions.push(...pending.slice(0,4));
+  if(!suggestions.length)suggestions.push(...pending.filter(r=>!route.states.get(r.id)?.blocked).slice(0,4));
   $('plan-note').textContent=suggestions.length?
     'Based on your story check marks. Check timed opportunities first and follow the in-game markers for parallel jobs.':
-    (pending.length===0&&selected().some(r=>!done.has(r.id))?'Only missed entries remain. Review them in Missables.':'Every checklist entry is complete.');
+    pending.length?'Check the prerequisites for the remaining tasks in Missables.':
+    selected().some(r=>!done.has(r.id))?'Only missed entries remain. Review them in Missables.':'Every checklist entry is complete.';
   $('plan-list').innerHTML=suggestions.map(r=>{
     const state=route.states.get(r.id);
     const label=r===route.next?'Next story mission':state?stateLabel(state):'Unchecked';

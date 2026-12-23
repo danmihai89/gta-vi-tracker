@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-const read = (file, enc='utf8') => readFileSync(new URL('./src/'+file,import.meta.url), enc);
+import { createHash } from 'node:crypto';
+const read = (file, enc='utf8') => readFileSync(new URL('./src/'+file,import.meta.url), enc).replace(/\r\n?/g,'\n');
 const image = name => 'data:image/webp;base64,' + read('assets/'+name+'.webp','base64');
 const data = file => JSON.stringify(JSON.parse(read(file))).replaceAll('<','\\u003c');
 const parts = {
@@ -16,4 +17,8 @@ const resolve = (_,key) => {
 };
 let html=read('layout.html');
 for(let i=0;i<2;i++) html=html.replace(/@@(\w+)@@/g,resolve);
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+if(scripts.length!==1||!html.includes('sha256-SCRIPT_HASH'))throw Error('Expected one script and its CSP placeholder');
+const hash=createHash('sha256').update(scripts[0][1]).digest('base64');
+html=html.replace('sha256-SCRIPT_HASH','sha256-'+hash);
 writeFileSync(new URL('./index.html',import.meta.url),html);

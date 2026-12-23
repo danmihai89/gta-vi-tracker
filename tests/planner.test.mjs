@@ -180,3 +180,16 @@ test('every timing reference is valid and chapter reports partition both edition
     }
   }
 });
+
+test('a nearby deadline warns without recommending a job before its prerequisite',()=>{
+  const suggests=(p,id)=>p.suggestions.some(r=>r.id===id);
+  for(const [checkpoint,deadline,required,job] of [['m34','m35','m7','m8'],['m93','m94','m159','m81']]){
+    const locked=plan([checkpoint]);
+    assert.ok(locked.alerts.get(deadline).some(r=>r.id===job));
+    assert.equal(locked.states.get(job).status,'risk');
+    assert.ok(!suggests(locked,job));
+    assert.ok(suggests(plan([checkpoint,required]),job));
+  }
+  assert.ok(!suggests(plan(['m34'],{m7:'missed'}),'m8'));
+  assert.ok(suggests(plan(['m34'],{m7:'missed',m8:'open'}),'m8'));
+});

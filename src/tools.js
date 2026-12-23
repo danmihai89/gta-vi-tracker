@@ -109,7 +109,8 @@ function historySubject(key){
   }
 }
 function historyView(){
-  const entries=logState(savedData,activeRun).entries;
+  const {entries,invalid}=logState(savedData,activeRun);
+  if(invalid)return empty('Unsupported local history. Editing is unavailable for this playthrough. Export its readable progress in Settings.');
   const prefix=runKey(activeRun,'');
   const used=new Set();
   return toolHeader('History & undo','Last 40 changes in this playthrough. Undo later changes to the same record first. Imports start a new history.')+
@@ -129,6 +130,9 @@ function showTools(){
   $('tool-tabs').innerHTML=Object.entries(toolNames).map(([id,label])=>
     `<button class="chip" data-tool="${id}" aria-pressed="${id===tool}">${label}</button>`).join('');
   $('tool-body').innerHTML=toolContent();
+}
+function toolFocus(selector,button){
+  return rowFocus($('tool-body'),selector,button,()=>$('tool-tabs').querySelector('[aria-pressed=true]'));
 }
 function toolContent(){
   if(tool==='saved')return savedItems();
@@ -203,7 +207,10 @@ function bindTools(){
       if(dialog){
         $(dialog.id+'-slot').innerHTML=slotCue(byId.get(dialog.dataset.item),dialog.id==='warning');
         dialog.querySelector('[data-dismiss]').focus();
-      }else showTools();
+      }else{
+        const focus=toolFocus('[data-dismiss]',b);
+        showTools();focus();
+      }
       return;
     }
     if(a.entry){showEntry(a.entry,b);return}
@@ -212,7 +219,10 @@ function bindTools(){
       saveRecord('bookmarks',id,records.bookmarks[id]?null:true);
       for(const btn of document.querySelectorAll('[data-bookmark="'+id+'"]'))btn.setAttribute('aria-pressed',String(!!records.bookmarks[id]));
       document.querySelectorAll('[data-entry="'+id+'"]').forEach(btn=>btn.classList.toggle('saved',!!(records.bookmarks[id]||records.notes[id])));
-      if(view==='tools')showTools();
+      if(view==='tools'){
+        const focus=toolFocus('[data-bookmark]',b);
+        showTools();focus();
+      }
       return;
     }
     if(!a.tool&&!a.source&&!a.pickup&&!a.editNote&&!a.slot&&!a.journal&&!a.planPlace&&!a.undo&&!a.action)return;
@@ -225,7 +235,7 @@ function bindTools(){
       $('workspace').scrollIntoView({block:'start'});
     }else if(a.source||a.pickup)visitSource(b,a.source||a.pickup,!!a.pickup);
     else if(a.editNote)editNote(a.editNote);
-    else if(a.undo)undoAction(a.undo);
+    else if(a.undo)undoAction(a.undo,toolFocus('[data-undo]:enabled',b));
     else if(a.slot)editSlot(null,a.slot);
     else if(a.journal)editJournal(null,a.journal);
     else if(a.planPlace)editHeist(null,a.planPlace);

@@ -10,7 +10,7 @@ const legacy={format:'vi-tracker',version:1,ultimate:false,done:['m11']};
 const records={notes:{m11:'<script>\n&'},bookmarks:{m11:true},codes:{[door]:'0007'},solved:{[door]:true}};
 function model(){
   return runInNewContext(read('model.js')+'\n'+read('records.js')+
-    '\n;({validateBackup,readRecords,recordEdits,historyEdit,undoEdits,runKey,recordKey})',
+    '\n;({validateBackup,readRecords,recordEdits,historyEdit,undoEdits,runKey,recordKey,logState,isPending})',
     {GUIDE,PLACES,allowed,missIds,byId:new Map([...GUIDE,...PLACES].map(r=>[r.id,r])),crypto,
      ITEMS:[],GOALS:[{id:'story'}],AWARDS:[]});
 }
@@ -92,4 +92,42 @@ test('undoing a rename cannot give two playthroughs the same restore label',()=>
   data.set('@name/other','Alternate');
   apply(data,undoEdits(data,'main',log[1].entries[0].id));
   assert.equal(data.has('@name/main'),false);
+});
+
+test('corrupt local history is never rendered or applied as an action',()=>{
+  const {historyEdit,undoEdits}=model(), key='@tracker/history';
+  const data=new Map([['m4',true]]);
+  const entry={id:'a'.repeat(32),time:'2026-01-01T00:00:00.000Z',changes:[['m4',null,true]]};
+  for(const bad of [{...entry,id:['a'.repeat(32)]},{...entry,changes:[...entry.changes,...entry.changes]},
+    {...entry,changes:[['@tracker/v1/notes/unknown',null,null]]}]){
+    data.set(key,{token:'b'.repeat(32),entries:[bad]});
+    assert.throws(()=>undoEdits(data,'main',bad.id));
+    assert.throws(()=>historyEdit(data,'main',[['m2',true]]));
+  }
+});
+
+test('unsupported stored check values are excluded from totals and exports',()=>{
+  const {decodeRun}=runInNewContext(read('model.js')+';({decodeRun})');
+  const data=new Map([['m4',false],['m1',true],['edition',{future:1}]]);
+  const run=decodeRun(data,'main',allowed,missIds);
+  assert.deepEqual([...run.done],['m1']);
+  assert.equal(run.ultimate,false);
+});
+
+test('undo distinguishes a stored null from an absent key',()=>{
+  const {historyEdit,undoEdits}=model(),data=new Map([['m4',true]]);
+  const edits=[['m4',null]],log=historyEdit(data,'main',edits);
+  apply(data,[...edits,log]);data.set('m4',null);
+  assert.throws(()=>undoEdits(data,'main',log[1].entries[0].id));
+  assert.equal(data.get('m4'),null);
+});
+
+test('sparse IndexedDB arrays cannot pass history or pending action validation',()=>{
+  const {logState,isPending}=model(),token='a'.repeat(32);
+  const entry={id:'b'.repeat(32),time:'2026-01-01T00:00:00.000Z',changes:Array(1)};
+  for(const entries of [Array(1),[entry]]){
+    const data=new Map([['@tracker/history',{token,entries}]]);
+    assert.equal(logState(data,'main').invalid,true);
+  }
+  assert.equal(isPending('@tracker/pending/'+token,{run:'main',parent:null,entry}),false);
 });

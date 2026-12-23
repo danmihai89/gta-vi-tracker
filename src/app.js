@@ -22,7 +22,7 @@ function toast(message) {
 }
 function mark(id,checked,additional=[]) {
   if(byId.get(id)?.type==='collectible'){
-    saveRecord('found',id,checked||null);
+    if(saveRecord('found',id,checked||null)===false)return;
     refreshPin(id);return;
   }
   if(!allowed.has(id))return;
@@ -32,7 +32,7 @@ function mark(id,checked,additional=[]) {
     edits.push([runKey(activeRun,key),checked||null]);
     if(missIds.has(key))edits.push([runKey(activeRun,'@review/'+key),null]);
   }
-  persist(edits);
+  if(persist(edits)===false)return;
   if(view==='map'){if(isMission(id))renderMissions();refreshPin(id);return}
   const reminders=checked && route.alerts.get(id);
   renderMissions('check-'+id);
@@ -99,7 +99,17 @@ function missionRow(r,warnings) {
     bookmarkButton(r)+spoilerButton(r)+entryButton(r)+'</div>'+warning+'<div class="walk" id="details-'+r.id+'" '+(opened.has(r.id)?'':'hidden')+'>'+(opened.has(r.id)?walkthrough(r):'')+'</div></article>';
 }
 let reminderFor=null;
+// Keep keyboard users at the same position if an edit removes a filtered row.
+function rowFocus(list,selector,origin,fallback){
+  const index=[...list.querySelectorAll(selector)].indexOf(origin);
+  return ()=>{
+    const buttons=list.querySelectorAll(selector);
+    const next=buttons[Math.min(Math.max(0,index),buttons.length-1)]||fallback();
+    next?.focus();
+  };
+}
 function renderMissions(focusId) {
+  const fallback=focusId&&rowFocus($('rows'),'input[data-id]',$(focusId),()=>$('rows').querySelector('[data-clear]')||$('query'));
   const rows=selected(), search=normalize($('query').value), globalView=view==='missables'||!!search;
   route=planRoute(rows,done,review);
   const alerts=route.alerts;
@@ -118,17 +128,23 @@ function renderMissions(focusId) {
   const list=base.filter(r=>(!$('hide-done').checked||!done.has(r.id))&&(filter==='all'||(filter==='miss'?r.missable:filter===r.type)));
   $('reminder').innerHTML=reportFilter?'<button class="notice" data-clear="1">'+icon('close')+(reportFilter==='remaining'?'Remaining':statusNames[reportFilter])+' in '+chapterLabel(chapter)+' · Clear</button>':reminderFor?'<button class="notice" data-return="'+reminderFor+'">'+icon('list')+'Return to '+esc(byId.get(reminderFor).title)+'</button>':
     view==='missables'?'<p class="map-note">'+(statusFilter==='missed'?'Possible misses are based on checked deadlines. Select a status to confirm or correct it.':statusFilter==='completed'?'Uncheck an entry to resume tracking it.':'Availability is estimated from your story progress. Select a status to correct it. Check calls and timers in-game.')+'</p>':'';
+  const reviewed=reminderFor&&!base.length;
+  const emptyTitle=reviewed?'All reminders reviewed':reminderFor?'No matching reminders':
+    statusFilter==='missed'&&!base.length&&!search?'No missed items flagged':'No matching missions';
   let last=-1;
   $('rows').innerHTML=list.map(r=>{
     const heading=globalView&&last!==r.chapter ? '<h3 class="group-title">'+chapterLabel(r.chapter)+'</h3>':'';
     last=r.chapter;
     return heading+missionRow(r,alerts);
-  }).join('') || '<div class="empty"><h3>'+(reminderFor?'All reminders reviewed':statusFilter==='missed'&&!base.length&&!search?'No missed items flagged':'No matching missions')+'</h3><p>'+(reminderFor?'You can return to the mission.':'Adjust the filters or check another status.')+'</p><button class="plain" data-clear="1">Clear filters</button></div>';
-  if(focusId) $(focusId)?.focus({preventScroll:true});
+  }).join('') || '<div class="empty"><h3>'+emptyTitle+'</h3><p>'+(reviewed?'You can return to the mission.':'Adjust the filters or check another status.')+'</p><button class="plain" data-clear="1">Clear filters</button></div>';
+  if(focusId){
+    if($(focusId))$(focusId).focus({preventScroll:true});
+    else fallback();
+  }
 }
 function changeView(next,requestedChapter,linked=false) {
   if(!linked)clearTrail();
-  if(view==='map')closePinDetails();
+  if(view==='map')leaveAtlas();
   $('tool-body').replaceChildren();
   view=next;opened.clear();filter='all';reminderFor=null;statusFilter='all';reportFilter=null;
   $('journey').hidden=view==='map'||view==='tools';
@@ -145,7 +161,9 @@ function changeView(next,requestedChapter,linked=false) {
   else renderMissions();
 }
 function resetFilters(){
-  filter='all';opened.clear();reminderFor=null;reportFilter=null;statusFilter='all';$('hide-done').checked=false;$('query').value='';renderMissions();
+  if(reminderFor&&!route.alerts.has(reminderFor))reminderFor=null;
+  filter='all';opened.clear();reportFilter=null;statusFilter='all';$('hide-done').checked=false;$('query').value='';renderMissions();
+  $('filters').querySelector('[data-filter=all]').focus({preventScroll:true});
 }
 function bindUI() {
   document.addEventListener('change',e=>{
@@ -208,7 +226,7 @@ async function start(){
   document.addEventListener('visibilitychange',async()=>{
     if(document.visibilityState!=='visible'||!db||document.querySelector('dialog[open]'))return;
     try{
-      if(await loadProgress())refreshProgress();
+      if(await loadProgress())refreshProgress(true);
     }catch{storageFailed()}
   });
 }

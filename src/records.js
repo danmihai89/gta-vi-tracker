@@ -84,16 +84,32 @@ function recordEdits(run,incoming={},current,data){
   }
   return edits;
 }
+const isToken=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
+function validLog(run,log){
+  if(!isToken(log?.token)||!Array.isArray(log.entries)||log.entries.length>40)return false;
+  // IndexedDB preserves sparse arrays. Iterate every position, including holes.
+  const ids=new Set();
+  for(const entry of log.entries){
+    if(!validAction(run,entry)||ids.has(entry.id))return false;
+    ids.add(entry.id);
+  }
+  return true;
+}
 function logState(data,run){
-  return data.get(runKey(run,logKey))??{token:null,entries:[]};
+  const key=runKey(run,logKey),log=data.get(key);
+  if(!data.has(key))return {token:null,entries:[]};
+  return validLog(run,log)?log:{token:null,entries:[],invalid:true};
 }
 function writeLog(run,entries=[]){
   return [runKey(run,logKey),{token:newId(),entries:entries.slice(0,40)}];
 }
 function historyEdit(data,run,edits){
+  const log=logState(data,run);
+  if(log.invalid)throw Error('Unsupported local history. Progress was kept unchanged.');
+  checkStoredValues(data,run,edits);
   const changes=edits.map(([k,v])=>[k,data.get(k)??null,v]);
   const entry={id:newId(),time:new Date().toISOString(),changes};
-  return writeLog(run,[entry,...logState(data,run).entries]);
+  return writeLog(run,[entry,...log.entries]);
 }
 function changeLabel(run,key){
   if(key==='@name/'+run)return 'Playthrough name';
@@ -108,10 +124,19 @@ function changeLabel(run,key){
     if(Object.hasOwn(groups,group))return groups[group];
   }
 }
+function nameTaken(data,key,value){
+  const name=normalize(value??'Playthrough 1');
+  if(key!=='@name/main'&&!data.has('@name/main')&&name===normalize('Playthrough 1'))return true;
+  for(const [k,v] of data){
+    if(typeof k==='string'&&/^@name\/[a-zA-Z0-9_-]+$/.test(k)&&k!==key&&typeof v==='string'&&normalize(v)===name)return true;
+  }
+  return false;
+}
 function undoEdits(data,run,id){
   const {entries}=logState(data,run);
   const index=entries.findIndex(e=>e.id===id),entry=entries[index];
   if(!validAction(run,entry))throw Error('History has changed.');
+  checkStoredValues(data,run,entry.changes);
   const later=new Set(entries.slice(0,index).flatMap(e=>e.changes.map(([k])=>k)));
   const edits=entry.changes.map(([k,before,after])=>{
     if(later.has(k)||!equalValue(data.get(k)??null,after))
@@ -122,14 +147,8 @@ function undoEdits(data,run,id){
   // resulting collection, not just the individual records in this action.
   const next=new Map(data);
   for(const [k,v] of edits)if(v===null)next.delete(k);else next.set(k,v);
-  if(edits.some(([k])=>k==='@name/'+run)){
-    const name=normalize(next.get('@name/'+run)||'Playthrough 1');
-    const names=new Map([['@name/main','Playthrough 1'],...next]);
-    for(const [k,v] of names){
-      if(typeof k==='string'&&k.startsWith('@name/')&&k!=='@name/'+run&&typeof v==='string'&&normalize(v)===name)
-        throw Error('That playthrough name is now in use.');
-    }
-  }
+  const rename=edits.find(([k])=>k==='@name/'+run);
+  if(rename&&nameTaken(next,...rename))throw Error('That playthrough name is now in use.');
   validateRecords(readRecords(next,run));
   return [...edits,writeLog(run,entries.filter(e=>e!==entry))];
 }
@@ -140,23 +159,42 @@ const pendingPrefix='@tracker/pending/';
 function isPending(key,value){
   if(typeof key!=='string'||!value||typeof value.run!=='string')return false;
   const prefix=runKey(value.run,pendingPrefix);
-  return key.startsWith(prefix)&&/^[a-f0-9]{32}$/.test(key.slice(prefix.length))&&validAction(value.run,value.entry);
+  if(!key.startsWith(prefix)||!isToken(key.slice(prefix.length))||
+    !(value.parent===null||isToken(value.parent))||!validAction(value.run,value.entry))return false;
+  if(!Object.hasOwn(value,'create'))return true;
+  const [change]=value.entry.changes;
+  return value.create===true&&isToken(value.run)&&value.parent===null&&value.entry.changes.length===1&&
+    change[0]==='@name/'+value.run&&change[1]===null&&typeof change[2]==='string';
+}
+function validStoredValue(run,key,value){
+  if(key==='@name/'+run)return isText(value,40)&&!!value.trim();
+  const prefix=runKey(run,'');
+  if(!key.startsWith(prefix))return false;
+  const local=key.slice(prefix.length);
+  if(local==='edition'||allowed.has(local))return value===true;
+  if(local.startsWith('@review/'))return missIds.has(local.slice(8))&&['missed','open'].includes(value);
+  if(!local.startsWith(localPrefix))return false;
+  const [group,id,...extra]=local.slice(localPrefix.length).split('/');
+  return !!id&&!extra.length&&Object.hasOwn(groups,group)&&validRecord(group,id,value);
+}
+function checkStoredValues(data,run,edits){
+  for(const [key] of edits){
+    if(data.has(key)&&!validStoredValue(run,key,data.get(key)))
+      throw Error('Unsupported local record. Progress was kept unchanged.');
+  }
 }
 function validAction(run,entry){
   if(typeof run!=='string'||!/^[a-zA-Z0-9_-]+$/.test(run)||!isTime(entry?.time)||
-    !/^[a-f0-9]{32}$/.test(entry.id)||!Array.isArray(entry.changes)||!entry.changes.length)return false;
-  return entry.changes.every(change=>{
+    !isToken(entry.id)||!Array.isArray(entry.changes)||!entry.changes.length)return false;
+  const seen=new Set();
+  for(const change of entry.changes){
     if(!Array.isArray(change)||change.length!==3||typeof change[0]!=='string')return false;
     const [key,...values]=change;
-    if(!changeLabel(run,key))return false;
-    const local=key.slice(runKey(run,'').length);
-    return values.every(v=>{
-      if(v===null)return true;
-      if(key==='@name/'+run)return isText(v,40)&&!!v.trim();
-      if(local.startsWith('@review/'))return v==='missed'||v==='open';
-      if(!local.startsWith(localPrefix))return v===true;
-      const parts=local.slice(localPrefix.length).split('/');
-      return parts.length===2&&validRecord(...parts,v);
-    });
-  });
+    if(seen.has(key))return false;
+    seen.add(key);
+    // Completing a missable also guards its review key when no review exists.
+    if(values.every(v=>v===null)&&changeLabel(run,key)!=='Missable decision')return false;
+    if(!values.every(v=>v===null||validStoredValue(run,key,v)))return false;
+  }
+  return true;
 }

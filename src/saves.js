@@ -46,7 +46,8 @@ function transaction(mode,work) {
 function readRun(){
   ({done,review,ultimate}=decodeRun(savedData,activeRun,allowed,missIds));
   records=readRecords(savedData,activeRun);
-  runs.set(activeRun,savedData.get('@name/'+activeRun)||'Playthrough 1');
+  const name=savedData.get('@name/'+activeRun);
+  runs.set(activeRun,typeof name==='string'&&name.trim()?name:'Playthrough 1');
 }
 async function loadProgress(initial=false,recovered=false){
   const before=revision;
@@ -57,10 +58,11 @@ async function loadProgress(initial=false,recovered=false){
   if(!initial&&data.size===savedData.size&&[...data].every(([k,v])=>equalValue(savedData.get(k),v)))return false;
   // A reminder edit can refresh this tab while the mission review is open.
   // Its old selections must never be submitted against the new history token.
-  if($('warning').open){
-    $('warning').close();
+  if($('warning').open||$('decision').open){
+    $('warning').close();$('decision').close();
     toast('Progress changed. Review the mission again.');
   }
+  $('entry-menu').close();
   savedData=data;
   runs=new Map([['main','Playthrough 1']]);
   for(const [key,name] of data){
@@ -76,11 +78,14 @@ async function loadProgress(initial=false,recovered=false){
   if(initial&&!recovered&&[...data].some(([k,v])=>isPending(k,v))){
     try{
       await recoverActions(data);
-      return await loadProgress(true,true);
     }catch(error){
       toast('An interrupted save is pending. Export the last readable progress before closing.');
+      // Earlier actions may already have committed. Refresh the export snapshot
+      // without retrying pending writes, then fall back to session-only mode.
+      await loadProgress(true,true);
       throw error;
     }
+    return loadProgress(true,true);
   }
   return true;
 }
@@ -92,78 +97,121 @@ function applyEdits(edits){
   readRun();
 }
 class Conflict extends Error {}
+// Queue these reads before the per-key checks. IndexedDB delivers requests
+// in order, so the final check sees all names under the same write lock.
+function nameConflictCheck(store,edits){
+  const rename=edits.find(([key])=>key.startsWith('@name/'));
+  if(!rename)return ()=>false;
+  const range=IDBKeyRange.bound('@name/','@name/\uffff');
+  const keys=store.getAllKeys(range),names=store.getAll(range);
+  return ()=>nameTaken(new Map(keys.result.map((key,i)=>[key,names.result[i]])),...rename);
+}
 // Compare and write under the same IndexedDB lock. The fresh log token catches
 // changes even when another tab edited a record back to its previous value.
 function writeEdits(edits){
-  const expected=new Map(edits.filter(([k])=>k!=='@active').map(([k])=>[k,savedData.get(k)]));
+  const expected=new Map(),absent=new Set();
+  for(const [key] of edits){
+    if(key==='@active')continue;
+    if(savedData.has(key))expected.set(key,savedData.get(key));
+    else absent.add(key);
+  }
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('progress','readwrite'), store=tx.objectStore('progress');
+    const duplicate=nameConflictCheck(store,edits);
     let failure;
     tx.oncomplete=()=>resolve();
     tx.onabort=()=>reject(failure||tx.error);
     function write(){
       try{
+        if(duplicate()){failure=new Conflict();tx.abort();return}
         for(const [key,value] of edits){
-          if(value===null)store.delete(key);else store.put(value,key);
+          if(value===null){
+            if(!absent.has(key))store.delete(key);
+          }else store.put(value,key);
         }
         tx.commit?.();
       }catch(error){failure=error;tx.abort()}
     }
-    let pending=expected.size;
+    // A restore covers every checklist address. Check absence in one request
+    // under the same lock, including keys inserted since the preview.
+    let pending=expected.size+Number(!!absent.size);
+    function checked(matches){
+      if(!matches){failure=new Conflict();tx.abort();return}
+      if(!--pending)write();
+    }
     if(!pending)write();
+    if(absent.size){
+      const keys=store.getAllKeys();
+      keys.onsuccess=()=>checked(!keys.result.some(key=>absent.has(key)));
+    }
     for(const [key,value] of expected){
       const req=store.get(key);
-      req.onsuccess=()=>{
-        if(!equalValue(req.result,value)){failure=new Conflict();tx.abort();return}
-        if(!--pending)write();
-      };
+      req.onsuccess=()=>checked(equalValue(req.result,value));
     }
   });
 }
-function refreshProgress(){
+function refreshProgress(keepDraft=false){
   opened.clear();renderMissions();
-  if(view==='map')showAtlas();
+  if(view==='map')refreshAtlas(keepDraft);
   if(view==='tools')showTools();
 }
 async function reloadConflict(){
-  try{await loadProgress();refreshProgress()}catch{storageFailed()}
+  try{await loadProgress();refreshProgress(true)}catch{storageFailed()}
   toast('Another tab changed this playthrough. Check the latest progress and retry.');
 }
 // Queue a durable intent before waiting for a read callback. A page may be
 // reloaded before that callback runs. Completion consumes the intent in the
 // same transaction as the action, never on a different run or log revision.
-function stageAction(run,log){
+function stageAction(run,log,create=false){
   const entry=log.entries[0], parent=logState(savedData,run).token;
   const key=runKey(run,pendingPrefix+log.token);
-  const staged=transaction('readwrite',store=>store.add({run,parent,entry},key));
-  // Reserve the read/write transaction now, in click order.
-  const applied=finishAction(key);
+  const intent={run,parent,entry};
+  if(create){
+    intent.create=true;
+    intent.previous=savedData.get('@active')??null;
+  }
+  const staged=transaction('readwrite',store=>store.add(intent,key));
+  // Commit every intent in this turn before queuing any read callbacks.
+  // Otherwise a reload can abort the later writes behind the first callback.
+  const applied=Promise.resolve().then(()=>finishAction(key));
   return Promise.all([staged,applied]);
 }
-function finishAction(key){
+function finishAction(key,recovering=false){
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('progress','readwrite'), store=tx.objectStore('progress');
     const req=store.get(key);
-    let incompatible=false;
-    tx.onabort=()=>reject(tx.error);
+    let incompatible=false,failure;
+    tx.onabort=()=>reject(failure||tx.error);
     tx.oncomplete=()=>incompatible?reject(new Conflict()):resolve();
-    req.onsuccess=()=>{
+    const guarded=work=>()=>{
+      try{work()}catch(error){failure=error;tx.abort()}
+    };
+    req.onsuccess=guarded(()=>{
       if(!req.result)return;
-      const {run,parent,entry}=req.result;
-      if(!isPending(key,req.result)||!(parent===null||/^[a-f0-9]{32}$/.test(parent))){tx.abort();return}
-      const address=runKey(run,logKey), saved=store.get(address);
-      const checks=entry.changes.map(([k])=>store.get(k));
-      checks.at(-1).onsuccess=()=>{
-        const log=saved.result??{token:null,entries:[]};
-        incompatible=log.token!==parent||checks.some((r,i)=>!equalValue(r.result??null,entry.changes[i][1]));
+      const {run,parent,entry,create,previous}=req.result;
+      if(!isPending(key,req.result)){tx.abort();return}
+      // get() returns undefined both for a missing key and for a stored
+      // undefined value. When expecting absence, check the key itself.
+      const readExpected=(k,before)=>before===null?store.getKey(k):store.get(k);
+      const address=runKey(run,logKey), saved=readExpected(address,parent);
+      const active=create&&recovering&&store.get('@active');
+      const duplicate=nameConflictCheck(store,entry.changes.map(([k,,v])=>[k,v]));
+      const checks=entry.changes.map(([k,before])=>readExpected(k,before));
+      checks.at(-1).onsuccess=guarded(()=>{
+        const log=saved.result;
+        incompatible=(parent===null?log!==undefined:!validLog(run,log)||log.token!==parent)||duplicate()||
+          checks.some((r,i)=>!equalValue(r.result,entry.changes[i][1]??undefined));
         if(!incompatible){
           for(const [k,,v] of entry.changes)if(v===null)store.delete(k);else store.put(v,k);
-          store.put({token:key.slice(-32),entries:[entry,...log.entries].slice(0,40)},address);
+          if(create){
+            // A later explicit switch in another tab takes precedence on recovery.
+            if(!active||(active.result??null)===previous)store.put(run,'@active');
+          }else store.put({token:key.slice(-32),entries:[entry,...(log?.entries??[])].slice(0,40)},address);
         }
         store.delete(key);
         tx.commit?.();
-      };
-    };
+      });
+    });
   });
 }
 async function recoverActions(data){
@@ -171,21 +219,34 @@ async function recoverActions(data){
   let conflict=false;
   while(queue.size){
     const next=[...queue].find(([,v])=>!queue.has(runKey(v.run,pendingPrefix+v.parent)));
-    if(!next)break;
+    if(!next)throw Error('Interrupted edits have circular dependencies.');
     const [key]=next;
     queue.delete(key);
-    try{await finishAction(key)}catch(e){if(!(e instanceof Conflict))throw e;conflict=true}
+    try{await finishAction(key,true)}catch(e){if(!(e instanceof Conflict))throw e;conflict=true}
   }
   if(conflict)toast('An interrupted edit conflicted with newer progress. Existing records were kept.');
 }
-function persist(edits,track=true){
-  if(track){
+function rejectEdit(error){
+  if($('editor').open)throw error;
+  refreshProgress();
+  if($('prefs').open)$('backup-status').textContent=error.message;
+  else if($('runs').open)$('run-error').textContent=error.message;
+  else toast(error.message);
+  return false;
+}
+function persist(edits,switchTo){
+  const previousRun=activeRun;
+  let saving;
+  if(switchTo){
+    const name=edits.find(([key])=>key==='@name/'+switchTo);
+    if(db)saving=name?stageAction(switchTo,historyEdit(savedData,switchTo,[name])[1],true):writeEdits(edits);
+    activeRun=switchTo;
+  }else{
     if(edits.every(([k,v])=>equalValue(savedData.get(k)??null,v)))return;
-    edits=[...edits,historyEdit(savedData,activeRun,edits)];
+    try{edits=[...edits,historyEdit(savedData,activeRun,edits)]}
+    catch(error){return rejectEdit(error)}
+    if(db)saving=stageAction(activeRun,edits.at(-1)[1]);
   }
-  const saving=db&&(track?stageAction(activeRun,edits.at(-1)[1]):transaction('readwrite',store=>{
-    for(const [k,v] of edits)if(k==='@active')store.put(v,k);else store.add(v,k);
-  }));
   applyEdits(edits);
   if(!saving)return;
   if(++pendingWrites===1){
@@ -194,7 +255,10 @@ function persist(edits,track=true){
     $('storage').querySelector('span').textContent='Saving…';
   }
   return saving.then(()=>true,async error=>{
-    if(error instanceof Conflict){await reloadConflict();return false}
+    if(error instanceof Conflict){
+      if(switchTo)activeRun=previousRun;
+      await reloadConflict();return false;
+    }
     storageFailed();
     return true; // Session-only progress remains exportable.
   }).finally(()=>{
@@ -208,15 +272,14 @@ function saveRecords(group,changes){
   const next={...records[group]};
   for(const [id,value] of Object.entries(changes)){
     const key=recordKey(activeRun,group,id);
-    if(savedData.has(key)&&!Object.hasOwn(records[group],id))throw Error('Unsupported local record. Kept unchanged.');
     if(value===null)delete next[id];else next[id]=value;
     edits.push([key,value]);
   }
-  validateRecords({[group]:next});
+  try{validateRecords({[group]:next})}catch(error){return rejectEdit(error)}
   return persist(edits);
 }
 function saveRecord(group,id,value){return saveRecords(group,{[id]:value})}
-async function undoAction(id){
+async function undoAction(id,focus){
   const run=activeRun;
   try{
     const edits=undoEdits(savedData,run,id);
@@ -228,7 +291,7 @@ async function undoAction(id){
   }catch(error){
     if(error instanceof Conflict)await reloadConflict();
     else toast(/limit|name is now/.test(error?.message)?error.message:'Cannot undo. Check for later changes or a storage error.');
-  }finally{document.body.inert=false}
+  }finally{document.body.inert=false;focus?.()}
 }
 function updateRunLabel(){
   const name=runs.get(activeRun);
@@ -247,13 +310,11 @@ function runList(){
   $('rename-name').value=runs.get(activeRun);
   $('run-error').textContent='';
 }
-function switchRun(id,name){
-  if(name)runs.set(id,name);
-  if(!runs.has(id))return;
-  activeRun=id;
+async function switchRun(id,name){
+  if(!name&&!runs.has(id))return;
   const edits=[['@active',id]];
   if(name)edits.push(['@name/'+id,name]);
-  persist(edits,false);
+  const saving=persist(edits,id);
   $('runs').close();
   $('hide-done').checked=false;
   $('hide-pins').checked=false;
@@ -264,6 +325,18 @@ function switchRun(id,name){
   $('pinlist').replaceChildren();
   changeView('missions',resumeChapter());
   window.scrollTo(0,0);
+  if(name&&saving){
+    // Show the empty run immediately, but do not accept edits until its
+    // name and active pointer have been reserved together.
+    document.body.inert=true;
+    try{
+      if(await saving===false){
+        changeView('missions',resumeChapter());runList();
+        $('run-error').textContent='Choose a different name. Another tab changed the playthrough list.';
+        $('runs').showModal();
+      }
+    }finally{document.body.inert=false}
+  }
 }
 function bindSaves(){
   $('playthroughs').onclick=()=>{
@@ -285,8 +358,7 @@ function bindSaves(){
         switchRun(id,name);
       }
       else {
-        runs.set(activeRun,name);
-        persist([['@name/'+activeRun,name]]);
+        if(persist([['@name/'+activeRun,name]])===false)return;
         updateRunLabel();runList();$('runs').close();
       }
     };
@@ -306,9 +378,22 @@ function bindSaves(){
   $('export').onclick=()=>{
     const data={format:'vi-tracker',version:1,records,ultimate,done:[...done],savedAt:new Date().toISOString()};
     if(review.size)data.review=Object.fromEntries(review);
+    // Keep every run, in its displayed order, if older local data has tied ranks.
+    const list=orderedHeists();
+    if(new Set(list.map(([,row])=>row.rank)).size!==list.length){
+      const heists=Object.fromEntries(list.map(([id,row],rank)=>[id,{...row,rank}]));
+      data.records={...records,heists};
+      $('backup-status').textContent='Duplicate heist positions were renumbered in the exported copy only. The displayed order was kept.';
+    }
+    let recovery=false;
+    try{validateBackup(data,allowed,missIds)}
+    catch(error){
+      recovery=true;
+      $('backup-status').textContent=error.message+' Recovery copy only. It cannot be imported as saved. Your local records were kept.';
+    }
     const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
     const name=runs.get(activeRun).replace(/[^a-zA-Z0-9_-]+/g,'-');
-    const a=document.createElement('a');a.href=url;a.download='GTA-VI-'+name+'-'+data.savedAt.slice(0,10)+'.json';
+    const a=document.createElement('a');a.href=url;a.download='GTA-VI-'+(recovery?'recovery-':'')+name+'-'+data.savedAt.slice(0,10)+'.json';
     a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
   };
   let backup, uploadToken=0, destination, previewToken;
@@ -324,8 +409,11 @@ function bindSaves(){
       // Allow a full journal, plan, slot list and all notes even when each
       // character takes six bytes as a JSON escape.
       if(f.size>80000000)throw Error('This file is too large to be a tracker backup.');
-      const text=await f.text();
+      const bytes=await f.arrayBuffer();
       if(token!==uploadToken)return;
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+      catch{throw Error('Invalid UTF-8 in the selected backup. Your progress has not changed.')}
       const data=JSON.parse(text);
       backup=validateBackup(data,allowed,missIds);
       destination=activeRun;
@@ -343,17 +431,23 @@ function bindSaves(){
         (keep.length?'Keep missing groups — '+keep.join(', ')+'. ':'')+
         'Undo history will be cleared for this playthrough. Its name and all other playthroughs stay unchanged.';
       $('restore').hidden=false;
-    }catch(error){$('backup-status').textContent=error instanceof SyntaxError?'The selected file is not a JSON backup.':error.message}
+    }catch(error){
+      if(token===uploadToken)$('backup-status').textContent=error instanceof SyntaxError?'The selected file is not a JSON backup.':error.message;
+    }
   };
   $('apply').onclick=async()=>{
     if(!backup)return;
     const copy=backup;cancelImport();
+    $('backup-status').textContent='Restoring… Keep this page open until the restore finishes.';
     $('prefs').inert=true;
     const prevent=e=>e.preventDefault();
     $('prefs').addEventListener('cancel',prevent);
     try{
       if(destination!==activeRun||previewToken!==logState(savedData,activeRun).token)throw new Conflict();
-      const edits=[...restoreEdits(activeRun,copy,allowed,missIds),
+      const base=restoreEdits(activeRun,copy,allowed,missIds);
+      checkStoredValues(savedData,activeRun,base);
+      if(logState(savedData,activeRun).invalid)throw Error('Unsupported local history.');
+      const edits=[...base,
         ...recordEdits(activeRun,copy.records,records,savedData),writeLog(activeRun)];
       if(db)await writeEdits(edits);
       applyEdits(edits);

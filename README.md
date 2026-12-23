@@ -141,7 +141,7 @@ A backup covers **one active playthrough**. It contains checks, edition, manual 
 1. Select the playthrough and open **Settings & backups → Export backup**. Save the JSON file. Repeat for each playthrough.
 2. To move to a different device, copy the HTML file and the JSON backups. Opening only the HTML file transfers the app and guide.
 3. Open the tracker on the destination. Create a fresh playthrough to keep any existing progress separate, or select the one you want to replace.
-4. Choose **Import backup** and select a JSON file. Check the destination name, check counts, edition and list of groups that will be replaced or kept. Choose **Replace progress** or **Cancel**.
+4. Choose **Import backup** and select a UTF-8 JSON file. Check the destination name, check counts, edition and list of groups that will be replaced or kept. Choose **Replace progress** or **Cancel**. Keep the page open until **Backup restored** appears. If you interrupt a restore, check the current totals before trying again.
 
 The tracker validates the file before previewing it. **Cancel** changes nothing. A confirmed restore replaces the selected playthrough’s checks, edition and manual decisions atomically. An absent review field restores automatic decisions. Each included record group replaces the matching group in full, even when empty. A missing group stays untouched. This preserves personal records when importing earlier version 1 backups. Review the preview before importing over an existing run, especially if the file comes from a different one. A successful import clears only that destination’s undo history. Unknown local keys and other playthroughs stay intact. In Session only mode changes live in memory until you export.
 
@@ -165,6 +165,9 @@ The tracker validates the file before previewing it. **Cancel** changes nothing.
 | A backup is rejected | Choose a tracker JSON export with supported IDs and version. Keep the original file. Malformed files, duplicate checks and conflicting decisions are rejected. |
 | A save conflicts with another tab | Close other editing tabs and inspect the latest values. Copy a draft before leaving its editor. Reopen the backup preview if a restore was refused. |
 | An interrupted write is pending | Export the last readable progress, restore browser write access and reopen the same file. Pending actions are checked against the original playthrough and prior values before being applied. |
+| An unsupported local record or history blocks editing | Export the readable progress and keep the original browser data. Use a separate playthrough to verify a backup. The tracker will not overwrite a value it cannot interpret. |
+| An export reports duplicate heist positions | The exported copy uses the order displayed in the plan, including hidden edition entries. The original local records are unchanged. |
+| A download is marked as a recovery copy | The local data exceeds the import limit. The export keeps every readable record. Keep the original file safe. A group with more than 500 journal entries, heists or save slots must be reduced to the limit in a separate copy before import. |
 | A collectible seems missing | Check region, layer, edition and Hide found. Use the list for overlapping or unmapped entries. Card pins are location records, not a unique inventory count. |
 | A note or discovery disappeared | Check the active playthrough and edition. Look for its removal in History. Importing a backup containing an empty group replaces that group. |
 | A mission is missing | Clear the search and filters, turn off **Hide completed**, check the chapter and verify your edition. |
@@ -202,7 +205,7 @@ node --test tests/*.test.mjs
 git diff --check
 ```
 
-The [original browser checks](tests/offline.mjs) and [feature checks](tests/features.mjs) use Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
+The [original browser checks](tests/offline.mjs), [feature checks](tests/features.mjs) and [audit regressions](tests/audit.mjs) use Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
 
 ```sh
 tools_dir="$(mktemp -d)"
@@ -211,11 +214,14 @@ export PLAYWRIGHT_PATH="$tools_dir/node_modules/playwright-core"
 export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 node tests/offline.mjs
 node tests/features.mjs
+node tests/audit.mjs
 ```
 
-Adjust `CHROME_PATH` for your platform. To simulate an upgrade, also set `PREVIOUS_HTML` to the path of a previous standalone build. The test seeds an isolated browser context with sample progress and replaces a temporary copy at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. The test checks offline operation, playthrough isolation, imports, warnings, mobile layouts and unavailable storage without opening a personal browser profile.
+Adjust `CHROME_PATH` for your platform. Before rebuilding, copy the current HTML outside the repository. Set `PREVIOUS_HTML` to that copy for the two upgrade suites. They open a temporary file with synthetic progress and replace it at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. All three scripts use isolated offline browser contexts.
 
-For the full upgrade fixture, set `PREVIOUS_HTML` to an unmodified pre-update HTML file with playthrough support before running both scripts. The feature suite compares the entire seeded store and original IDs at the same path after replacement, reload and playthrough switching. It checks legacy and extended restores, injected transaction failures, unavailable storage, conflicting tabs, manual overrides, undo, all nine workflows, keyboard navigation and offline touch emulation at 320 and 390 CSS pixels. Both scripts create temporary profiles. No browser dependency belongs in the application or repository.
+The full upgrade fixture needs an earlier build with playthrough support. The feature suite compares the entire seeded store and original IDs after replacement, reload and playthrough switching. It checks legacy and extended restores, transaction failures, unavailable storage, conflicting tabs, manual overrides, undo, all nine workflows, keyboard navigation and touch emulation at 320 and 390 CSS pixels. The audit suite adds interrupted edits, incompatible local records, recovery exports, filtered lists, keyboard focus, map navigation and spoiler controls.
+
+The build normalizes text line endings and computes the content security policy hash from the final embedded script. Rebuild after changing source files or embedded data. Editing the script directly in the generated HTML will prevent it from running.
 
 ### Storage compatibility
 

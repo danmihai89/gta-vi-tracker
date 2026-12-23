@@ -42,7 +42,7 @@ function runKey(run, key) {
 }
 
 function decodeRun(data, run, allowed, missIds) {
-  const has = key => data.has(runKey(run, key));
+  const has = key => data.get(runKey(run, key)) === true;
   const done = new Set(), review = new Map();
   for (const id of allowed) if (has(id)) done.add(id);
   for (const id of missIds) {
@@ -102,7 +102,8 @@ function planRoute(rows, done, review) {
     const during = r.window==='during';
     const parent = during && states.get(r.before);
     const choice = r.window==='choice';
-    const ready = r.chapter<=current && (r.after||[]).every(reached);
+    const prerequisitesMet = (r.after||[]).every(reached);
+    const ready = r.chapter<=current && prerequisitesMet;
     const imminent = next && (next.id===r.before || beforeCutoff(deadline,next));
     let status;
     if (done.has(r.id)) status='completed';
@@ -116,7 +117,9 @@ function planRoute(rows, done, review) {
         (deadline.after||[]).every(reached);
       status=parentReady?'available':'upcoming';
     } else status=ready?'available':'upcoming';
-    states.set(r.id,{status,confirmed,manual,direct,deadline,estimated:!!r.estimated,
+    // Keep an imminent warning even if the player must finish another job first.
+    const blocked=manual!=='open'&&(!prerequisitesMet||!!parent?.blocked);
+    states.set(r.id,{status,confirmed,manual,direct,deadline,blocked,estimated:!!r.estimated,
       parentMissed:parent?.status==='missed'});
   }
   const pending = missables.filter(r=>!done.has(r.id) && !done.has(r.before) &&
@@ -126,7 +129,10 @@ function planRoute(rows, done, review) {
     const earlier=pending.filter(r=>beforeCutoff(get(r.before),cutoff));
     if(earlier.length)alerts.set(cutoff.id,[...(alerts.get(cutoff.id)||[]),...earlier]);
   }
-  const candidates = rows.filter(r=>['risk','available'].includes(states.get(r.id)?.status));
+  const candidates = missables.filter(r=>{
+    const state=states.get(r.id);
+    return !state.blocked&&['risk','available'].includes(state.status);
+  });
   const priority = r => r.before===next?.id && next ? 0 :
     states.get(r.id).status==='risk' ? 1 : r.window==='event'||r.window==='during' ? 3 : 2;
   candidates.sort((a,b)=>priority(a)-priority(b) ||

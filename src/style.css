@@ -154,7 +154,7 @@ dialog p,.map-note{color:#cbc7d5;line-height:1.55;margin:9px 0 14px}
 .actions button{min-height:44px}
 #backup-status{font-size:.94rem;color:var(--aqua)}
 #restore{border-top:1px solid var(--line);margin-top:18px}
-#notes{width:min(620px,95%)}
+#notes{width:min(620px,95%);overflow-wrap:anywhere}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.825rem}
 #toast{width:max-content;max-width:92vw;pointer-events:none;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:15px;padding:14px 20px;box-shadow:0 8px 40px #0005;z-index:5}
 /* Offline map */
