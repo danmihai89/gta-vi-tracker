@@ -164,15 +164,12 @@ function inspectWarning(row){
   return true;
 }
 function seeReminders(id){
-  changeView('missables');
-  reminderFor=id;
-  $('hide-done').checked=true;
-  renderMissions();$('missions').scrollIntoView({block:'start'});
+  changeView('missables',{reminderFor:id,hide:true});
+  $('missions').scrollIntoView({block:'start'});
   $('reminder').firstElementChild.focus({preventScroll:true});
 }
 function jumpTo(id){
-  $('hide-done').checked=false;
-  changeView('missions',byId.get(id).chapter);
+  changeView('missions',{chapter:byId.get(id).chapter,hide:false});
   $('row-'+id).scrollIntoView({block:'center'});
   $('check-'+id).focus({preventScroll:true});
 }
@@ -204,15 +201,15 @@ function bindPlanner(){
     }else if(a.jump){
       $('plan').close();jumpTo(a.jump);
     }else if(a.openMissed){
-      $('plan').close();changeView('missables');statusFilter='missed';renderMissions();$('missions').scrollIntoView();
+      $('plan').close();changeView('missables',{statusFilter:'missed'});$('missions').scrollIntoView();
     }else if(a.status){
       statusFilter=a.status;filter='all';opened.clear();$('hide-done').checked=false;
-      renderMissions();document.querySelector('[data-status="'+statusFilter+'"]').focus({preventScroll:true});
+      renderMissions();updateViewURL();
+      document.querySelector('[data-status="'+statusFilter+'"]').focus({preventScroll:true});
     }else if(a.reportList){
       $('report').close();
-      changeView('missions',Number($('report-chapter').value));
-      reportFilter=a.reportList;$('hide-done').checked=false;
-      renderMissions();$('missions').scrollIntoView({block:'start'});
+      changeView('missions',{chapter:Number($('report-chapter').value),reportFilter:a.reportList,hide:false});
+      $('missions').scrollIntoView({block:'start'});
     }
   });
 }

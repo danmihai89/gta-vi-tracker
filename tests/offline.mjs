@@ -24,7 +24,7 @@ try {
   const checked=selector=>l(selector).isChecked();
   const shots=async name=>{if(process.env.QA_SHOTS)await page.screenshot({path:join(process.env.QA_SHOTS,name+'.png')})};
   const upload=data=>l('#upload').setInputFiles({name:'save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  const ready=async()=>{await l('#rows article').first().waitFor();await page.evaluate(()=>document.fonts.ready)};
+  const ready=async()=>{await l('#storage[aria-label]').waitFor({state:'attached'});await page.evaluate(()=>document.fonts.ready)};
   const site=pathToFileURL(file).href;
   if(process.env.PREVIOUS_HTML){
     await writeFile(file,await readFile(process.env.PREVIOUS_HTML));
@@ -38,6 +38,8 @@ try {
       tx.objectStore('progress').put(true,'unknown-future-key');
       tx.oncomplete=resolve;tx.onabort=reject;
     }));
+    // A fragment-only navigation would keep the previous script in memory.
+    await page.goto('about:blank');
   }
   await writeFile(file,dist);await page.goto(site);await ready();
   assert.equal(await l('#storage').innerText(),'Saved locally');

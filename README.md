@@ -14,6 +14,8 @@ An unofficial, offline checklist and guide for Grand Theft Auto VI. Track missio
 
 No account, server, installation or build is required to play. There is no automatic sync. The tracker uses your check marks and cannot read or modify a GTA VI save, console account or in-game clock.
 
+The address after `#` tracks your current view, such as `#missions/3` or `#map/collectibles`. Refresh or bookmark the page to return to that view. Browser Back and Forward move between views. Filters, search terms and the selected map pin can appear in the address. Spoilers and dialogs stay closed on reload. Opening `index.html` without a fragment resumes the chapter suggested by your progress.
+
 ## Update without losing progress
 
 **Keep your browser profile and the path to `index.html` the same whenever possible.** Browsers treat storage for local files differently. Renaming a folder, using a different browser or opening the file through a preview app can make an existing save appear empty.

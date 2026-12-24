@@ -167,7 +167,7 @@ function toolAction(b){
     const totals=heistTotals(orderedHeists().map(([,h])=>h).filter(h=>included(byId.get(h.place))));
     panel.textContent='All listed runs · Expected '+money(totals.expected)+' · Actual '+money(totals.actual)+' · Costs '+money(totals.costs)+' · Net '+money(totals.net);
   }else if(action==='layer'){
-    rememberRow(b);setupMap('collectibles');$('group').value=key;changeView('map',undefined,true);
+    rememberRow(b);setupMap('collectibles');$('group').value=key;changeView('map',{linked:true});
     $('group').focus();
   }else if(action==='unlock'){
     const id=(records.settings.platform||'ps5')+'-'+key;

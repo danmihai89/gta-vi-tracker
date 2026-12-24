@@ -10,7 +10,7 @@ after(()=>browser.close());
 const url=new URL('../index.html',import.meta.url).href;
 const legacy={format:'vi-tracker',version:1,ultimate:false,done:['m2']};
 const idle=p=>p.waitForFunction(()=>pendingWrites===0);
-const ready=p=>p.locator('#rows article').first().waitFor();
+const ready=p=>p.locator('#storage[aria-label]').waitFor({state:'attached'});
 const openTool=async(p,key)=>{
   await p.click('[data-view=tools]');await p.click('#tool-tabs [data-tool='+key+']');
 };
@@ -44,6 +44,96 @@ function check(title,run){
     await run(await tab(),tab);
   });
 }
+
+check('view URLs restore chapters, missable lists, map modes and tracker tabs offline',async p=>{
+  async function visit(control,hash){
+    await p.click(control);
+    assert.equal(new URL(p.url()).hash,hash);
+    await p.reload();await ready(p);
+    assert.equal(new URL(p.url()).hash,hash);
+    assert.ok(await p.isVisible(control+'[aria-pressed=true]'),hash);
+  }
+  await visit('[data-chapter="0"]','#missions/0');
+  await visit('[data-chapter="3"]','#missions/3');
+  await visit('[data-filter=side]','#missions/3?type=side');
+  assert.equal(await p.textContent('#chapter-title'),'Chapter 3');
+  await p.click('[data-view=missables]');
+  for(const status of ['risk','missed','available','upcoming','completed','all']){
+    await visit('[data-status='+status+']','#missables/'+status);
+  }
+  await visit('[data-filter=pickup]','#missables/all?type=pickup');
+  await p.click('[data-view=map]');
+  for(const mode of ['directory','heists','collectibles']){
+    await visit('[data-mode='+mode+']','#map/'+mode);
+  }
+  await p.selectOption('#group','flamingo');
+  await p.reload();await ready(p);
+  assert.equal(await p.inputValue('#group'),'flamingo');
+  await p.click('[data-view=tools]');
+  for(const key of ['awards','saved','journal','heists','slots','history','goals']){
+    await visit('#tool-tabs [data-tool='+key+']','#tracker/'+key);
+  }
+  assert.deepEqual(await readStore(p),{});
+});
+
+check('view URLs support browser history, linked lists and invalid fragments',async p=>{
+  await p.click('[data-reminders=m18]');
+  const reminders=p.url();
+  await p.reload();await ready(p);
+  assert.ok(await p.isVisible('[data-return=m18]'));
+  await p.click('[data-return=m18]');
+  await p.goBack();await p.waitForSelector('[data-return=m18]');
+  assert.equal(p.url(),reminders);
+  await p.goForward();await p.waitForSelector('#row-m18');
+  await p.click('#show-report');await p.click('[data-report-list=remaining]');
+  await p.reload();await ready(p);
+  assert.match(await p.innerText('#reminder'),/Remaining in Chapter 1/);
+  await p.goto(url+'#tracker/saved?saved=unknown');
+  await p.waitForSelector('#tool-tabs [data-tool=saved][aria-pressed=true]');
+  assert.equal(await p.inputValue('[data-refine=saved]'),'');
+  await p.goto(url+'#map/constructor?group=unknown');
+  await p.waitForSelector('[data-mode=heists][aria-pressed=true]');
+  assert.equal(await p.inputValue('#group'),'banks');
+  await p.goto(url+'#missions/999?report=constructor');
+  await p.waitForSelector('#row-m18');
+  assert.equal(new URL(p.url()).hash,'#missions/1');
+  assert.equal(await p.locator('.walk:visible').count(),0);
+});
+
+check('view URLs preserve search, map selection and combined filters without reopening spoilers',async p=>{
+  const search='A&B ? #1';
+  await p.fill('#query',search);await p.click('#hide-done');
+  await p.reload();await ready(p);
+  assert.equal(await p.inputValue('#query'),search);
+  assert.ok(await p.isChecked('#hide-done'));
+  await p.click('[data-view=map]');await p.click('[data-mode=directory]');
+  await p.selectOption('#group','doors');
+  const pin='#pin-door_094cbe6ec537c325';
+  await p.click(pin+' .pinselect');await p.click(pin+' .spoiler');
+  assert.doesNotMatch(new URL(p.url()).hash,/9810/);
+  await p.reload();await ready(p);
+  assert.equal(await p.inputValue('#group'),'doors');
+  assert.ok(await p.isVisible(pin+'.selected'));
+  assert.equal(await p.locator('.walk:visible').count(),0);
+  await openTool(p,'saved');
+  await p.selectOption('[data-refine=saved]','notes');
+  await p.selectOption('[data-refine=kind]','mission');
+  const saved=p.url();
+  await p.reload();await ready(p);
+  assert.equal(await p.inputValue('[data-refine=kind]'),'mission');
+  assert.equal(await p.inputValue('[data-refine=saved]'),'notes');
+  assert.equal(p.url(),saved);
+});
+
+check('view URLs keep an explicit chapter while opening the bare file still resumes progress',async(p,tab)=>{
+  await p.setViewportSize({width:390,height:844});
+  await p.click('[data-chapter="5"]');
+  await seed(p,{m38:true});
+  assert.equal(await p.textContent('#chapter-title'),'Chapter 5');
+  assert.ok(await p.locator('#chapters [aria-pressed=true]').evaluate(b=>b.getBoundingClientRect().right<=innerWidth));
+  const fresh=await tab();
+  assert.equal(await fresh.textContent('#chapter-title'),'Chapter 2');
+});
 
 check('a stale playthrough list cannot create a duplicate destination',async(p,tab)=>{
   const other=await tab();
@@ -234,6 +324,7 @@ check('journal updates a linked mission filter after its last match is removed',
   await p.click('[data-action=edit-journal]');await p.click('#editor-remove');
   await p.locator('#editor').waitFor({state:'hidden'});
   assert.equal(await p.inputValue('[data-refine=mission]'),'');
+  assert.equal(new URL(p.url()).hash,'#tracker/journal');
   assert.equal(await p.locator('[data-action=edit-journal]').count(),1);
 });
 
@@ -414,6 +505,7 @@ check('a code conflict keeps the draft even when the new status excludes the sit
   assert.equal(await p.locator('[name=code]').count(),1);
   assert.equal(await p.inputValue('[name=code]'),'0254');
   assert.equal(await p.inputValue('#site-status'),'');
+  assert.doesNotMatch(new URL(p.url()).hash,/site-status|0254|6000/);
   assert.equal(await p.inputValue('#group'),'doors');
   assert.equal(await p.inputValue('#map-search'),'Sandy Dreams');
   assert.match(await p.locator('.code-form').innerText(),/filter/i);
@@ -522,7 +614,7 @@ check('all guide and map disclosures match the source, without external assets o
     };
     $('ultimate').click();
     for(let chapter=0;chapter<6;chapter++){
-      changeView('missions',chapter);
+      document.querySelector('[data-chapter="'+chapter+'"]').click();
       check(!$('rows').querySelector('.walk:not([hidden]),.walk *'),'Unexpected guide disclosure');
       for(const row of GUIDE)if(row.chapter===chapter)opened.add(row.id);
       renderMissions();unique();

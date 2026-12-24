@@ -9,7 +9,7 @@ const allowed = new Set(byId.keys());
 for(const p of ITEMS)byId.set(p.id,p);
 const opened = new Set();
 const missIds = new Set(GUIDE.filter(r=>r.missable).map(r=>r.id));
-let chapter = 1, view = 'missions', filter = 'all';
+let chapter, view = 'missions', filter = 'all';
 let toastTimer;
 const included = r => ultimate || !r.ultimate;
 const selected = () => GUIDE.filter(included);
@@ -142,27 +142,110 @@ function renderMissions(focusId) {
     else fallback();
   }
 }
-function changeView(next,requestedChapter,linked=false) {
-  if(!linked)clearTrail();
+// Keep the file path (and its local saves) stable. Only navigation belongs in the fragment.
+function updateViewURL(replace=false){
+  const params=new URLSearchParams();
+  let path;
+  if(view==='map'){
+    path='map/'+mapMode;
+    for(const key of mapFields){
+      const field=$(key);
+      if(field.value&&field.value!==field.options?.[0].value)params.set(key,field.value);
+    }
+    if($('hide-pins').checked)params.set('hide','1');
+    if(selectedPin&&selectedPin!==shownPins[0]?.id)params.set('pin',selectedPin);
+  }else if(view==='tools'){
+    path='tracker/'+tool;
+    for(const [key,value] of Object.entries(filters))if(value)params.set(key,value);
+    params.sort();
+  }else{
+    path=view+'/'+(view==='missions'?chapter:statusFilter);
+    if(filter!=='all')params.set('type',filter);
+    if(reportFilter)params.set('report',reportFilter);
+    if(reminderFor)params.set('for',reminderFor);
+    if($('query').value)params.set('q',$('query').value);
+    if($('hide-done').checked)params.set('hide','1');
+  }
+  const hash='#'+path+(params.size?'?'+params:'');
+  if(hash===location.hash)return;
+  if(replace)history.replaceState(null,'',hash);
+  else history.pushState(null,'',hash);
+}
+function restoreViewURL(){
+  const [path,query]=location.hash.slice(1).split('?');
+  const [section,sub]=path.split('/');
+  const params=new URLSearchParams(query);
+  const state={fromURL:true};
+  const hasOption=(field,value)=>[...field.options].some(o=>o.value===value);
+  if(section==='map'){
+    setupMap(Object.hasOwn(mapLabels,sub)?sub:'heists');
+    for(const key of mapFields){
+      const field=$(key),value=params.get(key);
+      if(value&&!field.hidden&&!field.parentElement.hidden&&(!field.options||hasOption(field,value)))field.value=value;
+    }
+    $('hide-pins').checked=params.get('hide')==='1';
+    selectedPin=params.get('pin');
+    changeView('map',state);
+    if(selectedPin&&selectedPin===params.get('pin'))revealPinRow(selectedPin);
+  }else if(section==='tracker'){
+    tool=Object.hasOwn(toolNames,sub)?sub:'goals';filters={};
+    changeView('tools',state);
+    // Validate against the options for this playthrough. Platform is a saved preference.
+    for(const field of $('tool-body').querySelectorAll('[data-refine]')){
+      const key=field.dataset.refine,value=params.get(key);
+      if(key!=='platform'&&value&&hasOption(field,value))filters[key]=value;
+    }
+    if(Object.keys(filters).length)showTools();
+  }else{
+    const missables=section==='missables';
+    if(missables){
+      if(Object.hasOwn(statusNames,sub))state.statusFilter=sub;
+      const id=params.get('for');
+      if(isMission(id)&&included(byId.get(id))&&GUIDE.some(r=>r.before===id))state.reminderFor=id;
+    }else{
+      state.chapter=section==='missions'&&/^\d+$/.test(sub)&&Number(sub)<CHAPTERS.length?Number(sub):resumeChapter();
+      const report=params.get('report');
+      if(['remaining','completed','missed'].includes(report))state.reportFilter=report;
+    }
+    const type=params.get('type');
+    if(['story','side',missables?'pickup':'miss'].includes(type))state.filter=type;
+    state.hide=state.statusFilter!=='completed'&&params.get('hide')==='1';
+    state.query=params.get('q')||'';
+    changeView(missables?'missables':'missions',state);
+  }
+  updateViewURL(true);
+}
+function changeView(next,state={}) {
+  if(!state.linked)clearTrail();
   if(view==='map')leaveAtlas();
   $('tool-body').replaceChildren();
-  view=next;opened.clear();filter='all';reminderFor=null;statusFilter='all';reportFilter=null;
+  view=next;opened.clear();
+  filter=state.filter||'all';reminderFor=state.reminderFor||null;
+  statusFilter=state.statusFilter||'all';reportFilter=state.reportFilter||null;
   $('journey').hidden=view==='map'||view==='tools';
   $('workspace').hidden=view!=='tools';
   document.querySelector('.hero').hidden=$('journey').hidden;
-  $('query').value='';
-  if(requestedChapter!==undefined) chapter=requestedChapter;
+  $('query').value=state.query||'';
+  if(state.hide!==undefined)$('hide-done').checked=state.hide;
+  chapter=state.chapter??chapter??resumeChapter();
   for(const b of document.querySelectorAll('nav button')){
     if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
   $('missions').hidden=$('journey').hidden;$('atlas').hidden=view!=='map';
+  // Direct links to Map and Tracker also need the run label, edition and planner state.
+  if(!route||!$('missions').hidden)renderMissions();
   if(view==='map')showAtlas();
   else if(view==='tools')showTools();
-  else renderMissions();
+  else if(view==='missions'&&innerWidth<=830){
+    const strip=$('chapters'),active=strip.children[chapter];
+    strip.scrollLeft=active.offsetLeft-strip.offsetLeft-(strip.clientWidth-active.offsetWidth)/2;
+  }
+  if(!state.fromURL)updateViewURL();
 }
 function resetFilters(){
   if(reminderFor&&!route.alerts.has(reminderFor))reminderFor=null;
   filter='all';opened.clear();reportFilter=null;statusFilter='all';$('hide-done').checked=false;$('query').value='';renderMissions();
+  updateViewURL();
   $('filters').querySelector('[data-filter=all]').focus({preventScroll:true});
 }
 function bindUI() {
@@ -181,13 +264,13 @@ function bindUI() {
     const a=b.dataset;
     if(a.view) changeView(a.view);
     else if(a.chapter!==undefined){
-      changeView('missions',Number(a.chapter));
+      changeView('missions',{chapter:Number(a.chapter)});
       const active=document.querySelector('[data-chapter="'+chapter+'"]');
       active.focus({preventScroll:true});
-      if(innerWidth<=830) active.scrollIntoView({block:'nearest',inline:'center'});
       if($('missions').getBoundingClientRect().top<0) $('missions').scrollIntoView();
     }else if(a.filter){
-      filter=a.filter;opened.clear();renderMissions();document.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});
+      filter=a.filter;opened.clear();renderMissions();updateViewURL();
+      document.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});
     }else if(a.clear)resetFilters();
     else if(a.reminders)seeReminders(a.reminders);
     else if(a.return)jumpTo(a.return);
@@ -205,8 +288,8 @@ function bindUI() {
       $('location').showModal();missionMap(p);
     }else if(b.matches('.close')) b.closest('dialog').close();
   });
-  $('query').oninput=()=>{filter='all';opened.clear();reminderFor=null;reportFilter=null;renderMissions()};
-  $('hide-done').onchange=()=>renderMissions();
+  $('query').oninput=()=>{filter='all';opened.clear();reminderFor=null;reportFilter=null;renderMissions();updateViewURL(true)};
+  $('hide-done').onchange=()=>{renderMissions();updateViewURL()};
   $('resume').onclick=()=>changeView('missions');
   bindSaves();bindPlanner();bindTools();
   document.addEventListener('keydown',e=>{
@@ -221,8 +304,8 @@ async function start(){
     db=await openStorage();db.onversionchange=db.onclose=storageFailed;
     await loadProgress(true);storageStatus(true);
   }catch{storageFailed()}
-  readRun();chapter=resumeChapter();
-  bindUI();renderMissions();
+  readRun();bindUI();restoreViewURL();
+  window.addEventListener('hashchange',restoreViewURL);
   document.addEventListener('visibilitychange',async()=>{
     if(document.visibilityState!=='visible'||!db||document.querySelector('dialog[open]'))return;
     try{

@@ -154,6 +154,8 @@ function refreshProgress(keepDraft=false){
   opened.clear();renderMissions();
   if(view==='map')refreshAtlas(keepDraft);
   if(view==='tools')showTools();
+  // An edit can remove the last match for a filter or the selected pin.
+  updateViewURL(true);
 }
 async function reloadConflict(){
   try{await loadProgress();refreshProgress(true)}catch{storageFailed()}
@@ -323,7 +325,7 @@ async function switchRun(id,name){
   selectedPin=null;
   $('toast').hidden=true;
   $('pinlist').replaceChildren();
-  changeView('missions',resumeChapter());
+  changeView('missions',{chapter:resumeChapter()});
   window.scrollTo(0,0);
   if(name&&saving){
     // Show the empty run immediately, but do not accept edits until its
@@ -331,7 +333,7 @@ async function switchRun(id,name){
     document.body.inert=true;
     try{
       if(await saving===false){
-        changeView('missions',resumeChapter());runList();
+        changeView('missions',{chapter:resumeChapter()});runList();
         $('run-error').textContent='Choose a different name. Another tab changed the playthrough list.';
         $('runs').showModal();
       }

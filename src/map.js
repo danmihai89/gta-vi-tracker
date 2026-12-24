@@ -246,6 +246,7 @@ function choosePin(id,fromList=false,cluster){
   row.classList.add('selected');row.querySelector('.pinselect').setAttribute('aria-pressed','true');
   const p=shownPins.find(p=>p.id===id);
   atlasMap.focus(p,8);pinActions(p,cluster);revealPinRow(id);
+  updateViewURL(true);
   if(fromList){
     $('board').firstElementChild.focus({preventScroll:true});
     $('board').scrollIntoView({block:'nearest'});
@@ -273,7 +274,7 @@ function refreshPin(id){
     shownPins=shownPins.filter(p=>p.id!==id);
     opened.delete(id);row.remove();dot?.remove();
     if(!neighbor){
-      showAtlas();
+      showAtlas();updateViewURL(true);
       if(focus)$('pinlist').querySelector('button').focus();
       return;
     }
@@ -362,13 +363,15 @@ function bindAtlas(){
   setupMap('heists');
   $('modes').onclick=e=>{
     const b=e.target.closest('[data-mode]');
-    if(b){setupMap(b.dataset.mode);showAtlas(true)}
+    if(b){setupMap(b.dataset.mode);showAtlas(true);updateViewURL()}
   };
   $('map-search').oninput=()=>{
     if(mapMode==='heists'&&$('map-search').value.trim())$('group').value='all';
-    opened.clear();showAtlas(true);
+    opened.clear();showAtlas(true);updateViewURL(true);
   };
-  for(const id of ['group','region','hide-pins','site-status','availability'])$(id).onchange=()=>{opened.clear();showAtlas(true)};
+  for(const id of ['group','region','hide-pins','site-status','availability'])$(id).onchange=()=>{
+    opened.clear();showAtlas(true);updateViewURL();
+  };
   $('back-pin').onclick=()=>{
     closePinDetails();revealPinRow(selectedPin);$('pin-'+selectedPin)?.querySelector('.pinselect').focus();
   };
@@ -412,6 +415,6 @@ function bindAtlas(){
     if(b.select)choosePin(b.select,true);
     if(b.solved)editSite(b.solved,'solved',records.solved[b.solved]?null:true);
     if(b.removeCode)editSite(b.removeCode,'codes',null);
-    if(b.resetMap){setupMap(mapMode);showAtlas(true)}
+    if(b.resetMap){setupMap(mapMode);showAtlas(true);updateViewURL()}
   };
 }

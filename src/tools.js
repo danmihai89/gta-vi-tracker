@@ -53,11 +53,7 @@ function returnToList(){
     setupMap(s.mode);mapFields.forEach((k,i)=>$(k).value=s.map[i]);
     $('hide-pins').checked=s.hidePins;selectedPin=s.pin;
   }
-  changeView(s.view,s.chapter,true);
-  if(s.view==='missions'||s.view==='missables'){
-    filter=s.filter;reminderFor=s.reminderFor;statusFilter=s.statusFilter;reportFilter=s.reportFilter;
-    $('query').value=s.query;$('hide-done').checked=s.hide;renderMissions();
-  }
+  changeView(s.view,{...s,linked:true});
   window.scrollTo(0,s.top);
   if(s.view==='map')revealPinRow(s.row?.startsWith('pin-')?s.row.slice(4):s.pin);
   const target=$(s.row)?.querySelector('button:not(:disabled),input')||$(s.view==='tools'?'tool-tabs':s.view==='map'?'modes':'filters').querySelector('button');
@@ -67,12 +63,12 @@ function visitSource(b,id,asPickup=false){
   const r=byId.get(id);if(!r||!included(r))return;
   rememberRow(b);
   if(isMission(id)&&!asPickup){
-    $('hide-done').checked=false;changeView('missions',r.chapter,true);
+    changeView('missions',{chapter:r.chapter,linked:true,hide:false});
     $('row-'+id)?.scrollIntoView({block:'center'});$('check-'+id)?.focus({preventScroll:true});
   }else{
     setupMap(asPickup||r.type==='collectible'?'collectibles':isSite(r)?'directory':'heists');
     $('group').value=r.layer||'all';selectedPin=id;
-    changeView('map',undefined,true);
+    changeView('map',{linked:true});
     choosePin(id);$('pin-'+id)?.querySelector('.pinselect').focus();
   }
 }
@@ -194,7 +190,8 @@ function bindTools(){
       saveRecord('settings','platform',e.target.value);
     }
     else filters[key]=e.target.value;
-    showTools();document.querySelector('[data-refine="'+key+'"]')?.focus({preventScroll:true});
+    showTools();updateViewURL();
+    document.querySelector('[data-refine="'+key+'"]')?.focus({preventScroll:true});
   };
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');
@@ -230,7 +227,7 @@ function bindTools(){
     if(a.tool){
       if(!b.closest('#tool-tabs'))rememberRow(b);
       tool=a.tool;filters={};
-      changeView('tools',undefined,true);
+      changeView('tools',{linked:true});
       document.querySelector('#tool-tabs [data-tool="'+tool+'"]').focus({preventScroll:true});
       $('workspace').scrollIntoView({block:'start'});
     }else if(a.source||a.pickup)visitSource(b,a.source||a.pickup,!!a.pickup);

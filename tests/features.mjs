@@ -19,7 +19,7 @@ try{
   });
   const page=await context.newPage(),l=s=>page.locator(s),click=s=>l(s).first().click();
   const select=(s,v)=>l(s).selectOption(v), fill=(s,v)=>l(s).fill(v);
-  const ready=async()=>{await l('#rows article').first().waitFor();await page.evaluate(()=>document.fonts.ready)};
+  const ready=async()=>{await l('#storage[aria-label]').waitFor({state:'attached'});await page.evaluate(()=>document.fonts.ready)};
   const saveEditor=async(action='save')=>{
     await click('#editor-'+action);
     await l('#editor').waitFor({state:'hidden'});
