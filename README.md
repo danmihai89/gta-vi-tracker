@@ -2,11 +2,13 @@
 
 An unofficial, offline checklist and guide for Grand Theft Auto VI. Track missions, see what might expire next, and review missed opportunities without opening a walkthrough. The tracker runs from one HTML file, with a dark Material 3 interface, an embedded map and local saves.
 
-**[Download the standalone tracker](https://raw.githubusercontent.com/danmihai89/gta-vi-tracker/main/index.html)** · [Update safely](#update-without-losing-progress) · [Review missed missions](#find-and-correct-missed-missions) · [Back up a playthrough](#backups-and-device-transfers)
+**[Version 1.0 step-by-step guide](GETTING-STARTED.md)** · [Standalone HTML](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/index.html) · [Home server ZIP](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/gta-vi-tracker-1.0-server.zip)
+
+[Update safely](#update-without-losing-progress) · [Review missed missions](#find-and-correct-missed-missions) · [Back up a playthrough](#backups-and-device-transfers)
 
 ## Start playing
 
-1. Save [`index.html`](index.html) to a folder you plan to keep. On GitHub, open the file and choose **Download raw file**. If your browser displays HTML source, save the file with its `.html` extension.
+1. Download **index.html** from the [1.0 release](https://github.com/danmihai89/gta-vi-tracker/releases/tag/v1.0) and save it in a folder you plan to keep. If you already have the source code, use the included [`index.html`](index.html).
 2. Open it in a modern browser with JavaScript enabled. The file includes the guide, map, artwork, font, styles and scripts. You can disconnect from the internet before opening it.
 3. Check the storage indicator. **Saved locally** means the browser can use IndexedDB. If you see **Session only**, export your progress before closing the page.
 4. Open **Settings & backups** with the gear. Enable **Include Ultimate Edition content** if it applies to this playthrough.
@@ -33,14 +35,14 @@ Open the person icon in the header or **Settings & backups → Switch or manage 
 
 The client stays a single HTML file. The optional [Node.js service](server.mjs) serves that file, writes progress and sends live updates. Static hosting alone supports browser saves.
 
-1. Copy `index.html`, `server.mjs` and the `src/` directory from the same release to a private directory on the server. Use **Node.js 24 LTS** or later. No npm install or build is needed.
+1. Extract the [home server ZIP](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/gta-vi-tracker-1.0-server.zip) into a private directory on the server. Keep `index.html`, `server.mjs` and `src/` together. Use **Node.js 24 LTS** or later. No npm install or build is needed. The [setup guide](GETTING-STARTED.md#start-a-home-server-with-nodejs) also covers Windows PowerShell.
 2. In that directory, run the following command on Linux or macOS. Replace the example address with the server's own LAN address.
 
    ```sh
    HOST=192.168.1.50 PORT=8080 node server.mjs
    ```
 
-3. Keep the process running. Open `http://192.168.1.50:8080/` on each device, choose **Home server** and select the same player and playthrough. Check a mission on one device and watch the other update without reloading. Each device can switch independently.
+3. Keep the process running. Open `http://192.168.1.50:8080/` on each device using your server's address. Choose **Settings & backups → Save progress in → Home server** and select the same player and playthrough. Check a mission on one device and watch the other update without reloading. Wait for **On server** before closing the page.
 
 **Use a trusted private network.** Anyone who can reach the service can read and edit all profiles, including notes. Profiles have no passwords and plain HTTP traffic is unencrypted. Restrict access with your firewall. Avoid port forwarding and public static hosting of the project directory or save file. For authentication and TLS, put the service behind an authenticated HTTPS reverse proxy.
 
