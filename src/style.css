@@ -285,7 +285,10 @@ nav{order:3}
 #playthroughs:hover{background:#332735}
 #playthroughs svg{width:17px}
 #playthroughs svg:first-child{color:var(--pink)}
-#run-name{max-width:128px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.player-run{display:grid;text-align:left;gap:1px}
+#player-name{color:var(--pink-soft);font-size:.77rem}
+#player-name:empty{display:none}
+#run-name,#player-name{max-width:128px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .hero{margin-bottom:13px}
 .journey{display:flex;align-items:stretch;gap:10px;margin-bottom:26px}
 #show-plan,#show-report{background:var(--surface);border-radius:18px;padding:14px 21px;gap:13px}
@@ -318,7 +321,7 @@ nav{order:3}
 .status-button.missed,.link-row .missed{color:#ffb1c2}
 .meta .estimate{color:var(--gold);font-weight:430}
 .meta .reason{flex-basis:100%;font-weight:420;line-height:1.48;color:#e4c6cf}
-#runs,#prefs,#plan,#warning,#decision,#report{overflow-wrap:anywhere}
+#runs,#players,#prefs,#plan,#warning,#decision,#report{overflow-wrap:anywhere}
 .link-row{display:flex;width:100%;padding:13px 15px;gap:12px;background:#2c2c37;border-radius:15px;margin-top:6px;min-height:50px;text-align:left;justify-content:space-between}
 .link-row>span{display:grid;gap:4px;line-height:1.35;min-width:0;margin-right:auto}
 .link-row strong,#warning-list strong{font-weight:610}
@@ -329,11 +332,11 @@ nav{order:3}
 .link-row:enabled:hover{background:#3c3948}
 .link-row:disabled{opacity:.64;cursor:default}
 #plan-list .text-btn{margin-top:10px}
-#runs form{margin-top:20px}
-#runs label{font-size:.93rem;font-weight:540;display:block;margin-bottom:8px}
-#runs input{flex:1 1 125px;width:100%;min-width:0;background:#17171e;min-height:44px;border:1px solid #52505f;padding:0 12px;border-radius:12px}
-#run-error{color:#ffb1c2;margin-bottom:0}
-#run-error:empty{margin:0}
+:is(#runs,#players) form{margin-top:20px}
+:is(#runs,#players) label{font-size:.93rem;font-weight:540;display:block;margin-bottom:8px}
+:is(#runs,#players) input,#save-location{flex:1 1 125px;width:100%;min-width:0;background:#17171e;min-height:44px;border:1px solid #52505f;padding:0 12px;border-radius:12px}
+#run-error,#player-error,#location-error{color:#ffb1c2;margin-bottom:0}
+#run-error:empty,#player-error:empty,#location-error:empty{margin:0}
 #warning-list{max-height:37dvh;overflow:auto;scrollbar-color:#74604f transparent}
 #warning-list>div{display:grid;gap:4px;background:#382e28;color:#ffdaa4;padding:12px 15px;margin-bottom:5px;border-radius:13px}
 #warning-list small{color:#e4d7cb}
@@ -392,20 +395,20 @@ nav{order:3}
   .tools{gap:8px}
   nav{position:static;transform:none;gap:2px}nav button{padding-inline:10px}
   .toolbar{gap:10px}
-  #run-name{max-width:100px}
+  #run-name,#player-name{max-width:100px}
 }
 @media(min-width:731px) and (max-width:955px){
   #playthroughs{padding-inline:9px;gap:3px}
-  #run-name{max-width:78px}
+  #run-name,#player-name{max-width:78px}
   nav button{gap:5px;padding-inline:6px;font-size:.9rem}
   nav button svg{width:17px}
 }
 @media(min-width:731px) and (max-width:830px){
-  #run-name{display:none}
+  #run-name,#player-name{display:none}
 }
 @media(max-width:730px){
   .tools{gap:7px}
-  #run-name{max-width:106px}
+  #run-name,#player-name{max-width:106px}
   #playthroughs{padding-inline:9px;min-height:36px;font-size:.82rem;gap:5px}
   #storage span{display:none}#storage{width:30px}
   .journey{margin-bottom:15px;gap:6px}
@@ -422,7 +425,7 @@ nav{order:3}
 }
 @media(max-width:560px){
   .toolbar .tools{gap:4px}
-  #run-name{max-width:clamp(54px,93vw - 294px,100px)}
+  #run-name,#player-name{max-width:clamp(54px,93vw - 294px,100px)}
   #playthroughs svg:first-child,.plan-icon{display:none}
   #show-report{flex-direction:column;text-align:center;gap:4px;width:82px;padding-inline:7px;font-size:.8rem}
   #show-report span{max-width:68px}
@@ -430,13 +433,13 @@ nav{order:3}
   .plan-link{font-size:0;gap:0}
   .plan-link svg{width:16px}
   .report-total{font-size:.9rem}
-  #runs .actions{gap:7px}
+  :is(#runs,#players) .actions{gap:7px}
 }
 @media(max-width:380px){
   .toolbar h1{font-size:1rem;gap:6px}.toolbar h1 img{width:31px}
   #playthroughs svg:first-child{display:block}
-  #run-name{display:none}
-  #runs .actions{display:grid}
+  #run-name,#player-name{display:none}
+  :is(#runs,#players) .actions{display:grid}
   .status-tab{font-size:.81rem;padding-inline:2px}
 }
 /* Playthrough tools and shared controls */
@@ -514,7 +517,7 @@ button:disabled{cursor:default;opacity:.5}
 @media(min-width:731px) and (max-width:1050px){
   nav button{gap:5px;font-size:.87rem;padding-inline:5px}
   nav button svg{display:none}
-  #run-name{max-width:73px}
+  #run-name,#player-name{max-width:73px}
   .toolbar h1{font-size:1.12rem}
 }
 @media(max-width:900px){

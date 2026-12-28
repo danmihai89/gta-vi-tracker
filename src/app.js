@@ -4,11 +4,7 @@ const icon = (name,cls='') => '<svg aria-hidden="true" class="'+cls+'"><use href
 const tag = (type,text) => '<span class="'+type+'">'+icon(type==='pickup'?'warning':type)+text+'</span>';
 const CHAPTERS = ['Opening','Just Like Paradise','Paradise Lost','Tits Ass Drug Money','Vice City, Baby','Top of the World, Ma'];
 const chapterLabel = i => i===0 ? 'Prologue' : 'Chapter '+i;
-const byId = new Map([...GUIDE,...PLACES].map(r=>[r.id,r]));
-const allowed = new Set(byId.keys());
-for(const p of ITEMS)byId.set(p.id,p);
 const opened = new Set();
-const missIds = new Set(GUIDE.filter(r=>r.missable).map(r=>r.id));
 let chapter, view = 'missions', filter = 'all';
 let toastTimer;
 const included = r => ultimate || !r.ultimate;
@@ -300,17 +296,17 @@ function bindUI() {
   bindAtlas();
 }
 async function start(){
-  try{
-    db=await openStorage();db.onversionchange=db.onclose=storageFailed;
-    await loadProgress(true);storageStatus(true);
-  }catch{storageFailed()}
-  readRun();bindUI();restoreViewURL();
+  await startPlayer();
+  readRun();bindUI();bindPlayers();restoreViewURL();
   window.addEventListener('hashchange',restoreViewURL);
   document.addEventListener('visibilitychange',async()=>{
-    if(document.visibilityState!=='visible'||!db||document.querySelector('dialog[open]'))return;
+    if(document.visibilityState!=='visible')return;
+    if(remote){remote.refresh();return}
+    if(!db||document.querySelector('dialog[open]'))return;
+    const source=db;
     try{
       if(await loadProgress())refreshProgress(true);
-    }catch{storageFailed()}
+    }catch{if(source===db)storageFailed()}
   });
 }
 start();

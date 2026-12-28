@@ -13,3 +13,8 @@ npm-debug.log*
 
 # Personal playthrough backups exported by the tracker
 GTA-VI-*.json
+
+# Private home server saves and SQLite journals
+/data/
+*.sqlite
+*.sqlite-*

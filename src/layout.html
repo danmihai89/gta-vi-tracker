@@ -15,6 +15,7 @@
 <symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="4" d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
 <symbol id="i-saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h2M7 17.5h2"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-5 9 4 15-1v11c-6 4-10-5-15 0"/></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></symbol>
@@ -43,7 +44,7 @@
 <button data-view="tools"><svg><use href="#i-flag"/></svg>Tracker</button>
 </nav>
 <div class="tools">
-<button id="playthroughs" aria-haspopup="dialog"><svg><use href="#i-run"/></svg><span id="run-name">Playthrough 1</span><svg><use href="#i-down"/></svg></button>
+<button id="playthroughs" aria-haspopup="dialog"><svg><use href="#i-run"/></svg><span class="player-run"><span id="player-name"></span><span id="run-name">Playthrough 1</span></span><svg><use href="#i-down"/></svg></button>
 <button id="storage" title="Progress and backups"><svg><use href="#i-saved"/></svg><span>Opening saves…</span></button>
 <button id="settings" class="circle" aria-label="Settings and backups"><svg><use href="#i-gear"/></svg></button>
 </div></div></header>
@@ -113,6 +114,7 @@
 </dialog>
 <dialog id="runs" aria-labelledby="runs-title">
   <div class="section-top"><h2 id="runs-title">Playthroughs</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <button class="link-row" id="switch-player" aria-haspopup="dialog"><svg><use href="#i-run"/></svg><span><strong id="runs-player"></strong><small>Switch or manage players</small></span><svg><use href="#i-down"/></svg></button>
   <p>Checks, personal records, settings and undo history belong to one playthrough.</p>
   <div id="run-list"></div>
   <form id="new-form"><label for="new-name">New playthrough</label><div class="actions"><input id="new-name" type="text" maxlength="40" placeholder="Playthrough name" required><button class="filled" id="new-run">Start new</button></div></form>
@@ -162,9 +164,27 @@
   <div class="section-top"><h2 id="decision-title">Review missable</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
   <p id="decision-copy"></p><div id="decision-slot"></div><div id="decision-options"></div>
 </dialog>
+<dialog id="players" aria-labelledby="players-title">
+  <div class="section-top"><h2 id="players-title">Player profiles</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <p id="players-note"></p>
+  <div id="player-list"></div>
+  <form id="create-player"><label for="new-player">New player</label><div class="actions"><input id="new-player" type="text" maxlength="40" placeholder="Player name" required><button class="filled">Create player</button></div></form>
+  <form id="rename-player"><label for="player-label">Rename current player</label><div class="actions"><input id="player-label" type="text" maxlength="40" required><button class="plain">Rename</button></div></form>
+  <p role="alert" id="player-error"></p>
+</dialog>
+<dialog id="connection" aria-labelledby="connection-title">
+  <h2 id="connection-title">Cannot open server save</h2>
+  <p>Check your connection and the player profile on the home server. Browser saves are separate.</p>
+  <div class="actions"><button id="retry-server" class="filled">Retry</button><button id="use-browser" class="plain">Use browser saves</button></div>
+</dialog>
 <dialog id="prefs" aria-labelledby="prefs-title">
   <div class="section-top"><h2 id="prefs-title">Settings &amp; backups</h2><button class="circle close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
-  <h3>Local progress · <span id="save-name"></span></h3><p id="save-note"></p><p>Backups include personal notes and in-game discoveries in plain text. Keep them private. They cannot restore a game save.</p>
+  <h3><label for="save-location">Save progress in</label></h3>
+  <div class="select"><select id="save-location"><option value="browser">This browser</option><option value="server">Home server</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></div>
+  <p id="location-note"></p>
+  <button class="link-row" id="manage-players" aria-haspopup="dialog"><svg><use href="#i-run"/></svg><span><strong id="settings-player"></strong><small>Switch or manage players</small></span><svg><use href="#i-down"/></svg></button>
+  <p id="location-error" role="alert"></p>
+  <h3>Progress · <span id="save-name"></span></h3><p id="save-note"></p><p>Backups include personal notes and in-game discoveries in plain text. Keep them private. They cannot restore a game save.</p>
   <div class="actions"><button id="export" class="filled"><svg><use href="#i-backup"/></svg>Export backup</button><button id="import" class="plain"><svg><use href="#i-import"/></svg>Import backup</button></div>
   <input type="file" id="upload" accept=".json,application/json" hidden>
   <div id="restore" hidden><p id="restore-note"></p><div class="actions"><button id="apply" class="filled">Replace progress</button><button class="plain" id="cancel">Cancel</button></div></div>
@@ -204,7 +224,7 @@
 const GUIDE=@@GUIDE@@;
 const PLACES=@@PLACES@@;
 const {items:ITEMS,pickups:PICKUPS,goals:GOALS,awards:AWARDS,links:LINKS}=@@CATALOG@@;
-for(const item of ITEMS)item.type='collectible';
+@@DOMAIN@@
 @@MODEL@@
 @@RECORDS@@
 @@TRACKING@@
@@ -212,6 +232,8 @@ for(const item of ITEMS)item.type='collectible';
 @@LOGBOOK@@
 @@MAP@@
 @@SAVES@@
+@@PLAYERS@@
+@@SYNC@@
 @@PLANNER@@
 @@APP@@
 </script>

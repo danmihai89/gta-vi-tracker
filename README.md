@@ -12,9 +12,55 @@ An unofficial, offline checklist and guide for Grand Theft Auto VI. Track missio
 4. Open **Settings & backups** with the gear. Enable **Include Ultimate Edition content** if it applies to this playthrough.
 5. Choose **Prologue** or a chapter. Check the missions you have finished, then open **View plan** to see what the tracker recommends next.
 
-No account, server, installation or build is required to play. There is no automatic sync. The tracker uses your check marks and cannot read or modify a GTA VI save, console account or in-game clock.
+No account, server, installation or build is required to play. For live progress across devices, see [Home server setup](#home-server-setup). The tracker uses your check marks and cannot read or modify a GTA VI save, console account or in-game clock.
 
 The address after `#` tracks your current view, such as `#missions/3` or `#map/collectibles`. Refresh or bookmark the page to return to that view. Browser Back and Forward move between views. Filters, search terms and the selected map pin can appear in the address. Spoilers and dialogs stay closed on reload. Opening `index.html` without a fragment resumes the chapter suggested by your progress.
+
+## Players and save locations
+
+Open the person icon in the header or **Settings & backups → Switch or manage players**. Create, select or rename a player. Each player has independent [playthroughs](#multiple-playthroughs), including progress, notes, settings and undo history. Existing browser saves belong to **Player 1**. Renaming a player preserves their playthroughs.
+
+**Settings & backups → Save progress in** selects a location for this browser. Each location has a separate player list. Switching leaves both sets of saves intact. The browser remembers the last location and selected player when site preferences are available. An open tab keeps its own selection.
+
+| Location | Where the data lives | How to use it |
+| --- | --- | --- |
+| **This browser** (default) | IndexedDB on the current device and origin | Open the standalone file, serve it statically, or use the home server in browser mode. No save requests are sent. |
+| **Home server** | One SQLite file on your server | Start the service below. On each device choose **Home server**, then select the same player and playthrough. |
+
+**Moving existing progress** — Open the original file in the browser that has your saves and [export a JSON backup](#backups-and-device-transfers) for each playthrough. Open the hosted tracker, choose **Home server**, create or select the destination player and import each backup into a separate playthrough. Check the destination and preview before confirming. You can transfer back the same way. The standalone file and a web address have separate browser storage, even on the same computer. Nothing uploads automatically when you switch.
+
+## Home server setup
+
+The client stays a single HTML file. The optional [Node.js service](server.mjs) serves that file, writes progress and sends live updates. Static hosting alone supports browser saves.
+
+1. Copy `index.html`, `server.mjs` and the `src/` directory from the same release to a private directory on the server. Use **Node.js 24 LTS** or later. No npm install or build is needed.
+2. In that directory, run the following command on Linux or macOS. Replace the example address with the server's own LAN address.
+
+   ```sh
+   HOST=192.168.1.50 PORT=8080 node server.mjs
+   ```
+
+3. Keep the process running. Open `http://192.168.1.50:8080/` on each device, choose **Home server** and select the same player and playthrough. Check a mission on one device and watch the other update without reloading. Each device can switch independently.
+
+**Use a trusted private network.** Anyone who can reach the service can read and edit all profiles, including notes. Profiles have no passwords and plain HTTP traffic is unencrypted. Restrict access with your firewall. Avoid port forwarding and public static hosting of the project directory or save file. For authentication and TLS, put the service behind an authenticated HTTPS reverse proxy.
+
+- **Address.** Running `node server.mjs` alone binds to `127.0.0.1:8080`. By default the service accepts IP addresses and localhost. For a hostname or reverse proxy, set `PUBLIC_ORIGIN` to the browser's scheme, host and port, such as `https://tracker.home.arpa`. Forward the original Host and Origin headers and disable buffering for the event stream.
+- **File.** The default is `data/tracker.sqlite` relative to the working directory. Use `SAVE_FILE=/absolute/path/tracker.sqlite` to keep it on persistent local storage outside the release folder. Run one server process per file. The server limits a player save and each request to 80 MB. Keep enough free space for SQLite journals.
+- **Updates and recovery.** Stop the service and copy the database to a safe place before replacing application files. Keep the same save path, restart the service and reload each device. To restore a full backup, stop the service, preserve the current database, then put the backup at the configured path. JSON exports cover individual playthroughs and exclude history.
+- **Live updates.** Wait for **Saving…** to finish before closing the page. A version check prevents a stale edit from replacing newer progress in the same profile. If two devices edit simultaneously, review the refreshed progress and retry any rejected changes. Keep any editor draft until you verify the save.
+- **Connection loss.** The tracker reconnects automatically and reloads changed progress. Failed edits are not queued for offline replay. If a write was unconfirmed, check the latest progress before retrying. Browser saves stay separate. If the hosted page opens but the save service is unavailable, choose **Retry** or **Use browser saves**.
+
+### Use an existing nginx address
+
+For an existing URL such as `http://192.168.1.11/gta-6-tracker/`, start the Node.js service on the nginx host.
+
+```sh
+PUBLIC_ORIGIN=http://192.168.1.11 node server.mjs
+```
+
+Add the [nginx location blocks](docs/nginx-gta-6-tracker.conf) inside the existing site's `server` block. Replace any previous location for this path. Keep the trailing slash on `proxy_pass` so nginx forwards the tracker directory to the root of the Node.js service. If nginx runs in a separate container, use the Node.js service address reachable from that container instead of `127.0.0.1`.
+
+Validate the nginx configuration with `nginx -t`, then reload nginx and reopen the same URL. **Home server** should be available in Settings. Opening `http://192.168.1.11/gta-6-tracker/api/players` should return a JSON player list. An HTML page or a 404 there indicates the request is still handled outside the tracker service.
 
 ## Update without losing progress
 
@@ -122,9 +168,9 @@ Use **Tracker** in the top navigation. A mission or map row’s three-dot menu g
 - **Journal** records crime, contact, relationship and decision observations. Keep contact names, details and follow-ups inside the editor. Filter by type, linked mission or pending follow-up. Guide deadlines are contextual links. The journal calculates no relationship score or criminal profile.
 - **Heist plan** lets you add a location more than once, order runs with the arrows and track planned, preparing, visited and completed stages. Use the editor for prerequisites, gear, preparation and amounts. Open the separate site guide for published access information and estimates. Net is actual take minus costs. Blank means unknown, while zero is a known amount. Plan totals require known inputs for every listed run. Hiding Ultimate content preserves its records.
 - **Save slots** records a label, chapter, last mission, local time and optional checkpoint for a manual save you made in the game. Record a slot or dismiss its reminder from a warning without completing the mission. Reviewing a possible miss shows the latest matching record. Re-enable dismissed reminders in **Save slots**. The tracker cannot inspect, create, restore or guarantee a game save.
-- **History** retains the latest 40 actions for this playthrough, including edits, removals and manual decisions. Undo more recent edits to the same item first. Unrelated actions can be undone separately. Checking a missable and clearing its manual decision form one action. Reports, warnings and suggestions recalculate on undo. History stays on this device and ends at each successful import.
+- **History** retains the latest 40 actions for this playthrough, including edits, removals and manual decisions. Undo more recent edits to the same item first. Unrelated actions can be undone separately. Checking a missable and clearing its manual decision form one action. Reports, warnings and suggestions recalculate on undo. History follows the selected save location and resets after a successful import.
 
-Keep a single editing tab open per playthrough. If another tab changes that playthrough, the tracker rejects a stale edit, undo or restore. Check the refreshed data and retry. Copy any draft left in an editor before reopening it. Journal entries, save records and heist runs each have a 500-record limit per playthrough.
+In browser mode, keep a single editing tab open per playthrough. If another tab changes that playthrough, the tracker rejects a stale edit, undo or restore. Check the refreshed data and retry. Copy any draft left in an editor before reopening it. Journal entries, save records and heist runs each have a 500-record limit per playthrough.
 
 ## Multiple playthroughs
 
@@ -134,7 +180,7 @@ Open the playthrough name or person icon in the header. Each playthrough has its
 - Select a playthrough to switch to it. The list shows each one's completion count. The tracker remembers the most recently selected playthrough when you reopen the file.
 - Edit **Rename current playthrough** and choose **Rename**. The name is a label, so renaming keeps all data attached to the same playthrough.
 
-Use separate playthroughs to follow different in-game saves. Creating one here has no effect on the game itself. Keep one editing tab open per playthrough, especially during restores.
+Use separate playthroughs to follow different in-game saves. Creating one here has no effect on the game itself. Avoid editing a playthrough while someone is restoring it.
 
 ## Backups and device transfers
 
@@ -188,6 +234,8 @@ The application is plain HTML, CSS and JavaScript. The distribution file is gene
 | [`src/app.js`](src/app.js) | Checklist, filters, progress, spoiler rendering and startup |
 | [`src/model.js`](src/model.js) | Planning rules, reports, progress arithmetic and backup validation |
 | [`src/planner.js`](src/planner.js) | Recommendations, status review, cutoff warnings and reports |
+| [`src/players.js`](src/players.js) and [`src/sync.js`](src/sync.js) | Profile selection, save locations, live updates and conflict recovery |
+| [`server.mjs`](server.mjs), [`src/domain.js`](src/domain.js) and [`src/server-edits.js`](src/server-edits.js) | Optional HTTP service, shared data definitions and server validation |
 | [`src/saves.js`](src/saves.js) | IndexedDB, playthroughs, import and export |
 | [`src/records.js`](src/records.js) | Record validation, restore edits, history and undo rules |
 | [`src/tracking.js`](src/tracking.js) and [`src/catalog.json`](src/catalog.json) | Evidence rules, game criteria, platform awards and collectible pins |
@@ -207,7 +255,7 @@ node --test tests/*.test.mjs
 git diff --check
 ```
 
-The [original browser checks](tests/offline.mjs), [feature checks](tests/features.mjs) and [audit regressions](tests/audit.mjs) use Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The tracker itself never needs npm or network access.
+The [original browser checks](tests/offline.mjs), [feature checks](tests/features.mjs) and [audit regressions](tests/audit.mjs) use Playwright Core and a local Chromium-based browser. Set `PLAYWRIGHT_PATH` to the installed package directory or install it in a separate tools directory as shown below. This setup is only for developers. The standalone tracker needs neither npm nor network access.
 
 ```sh
 tools_dir="$(mktemp -d)"
@@ -217,9 +265,11 @@ export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 node tests/offline.mjs
 node tests/features.mjs
 node tests/audit.mjs
+node tests/sync.mjs
+QA_SUBPATH=1 node tests/sync.mjs
 ```
 
-Adjust `CHROME_PATH` for your platform. Before rebuilding, copy the current HTML outside the repository. Set `PREVIOUS_HTML` to that copy for the two upgrade suites. They open a temporary file with synthetic progress and replace it at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. All three scripts use isolated offline browser contexts.
+Adjust `CHROME_PATH` for your platform. Before rebuilding, copy the current HTML outside the repository. Set `PREVIOUS_HTML` to that copy for the two upgrade suites. They open a temporary file with synthetic progress and replace it at the same path. Set `QA_SHOTS` to an existing directory to capture screenshots. The first three scripts use isolated offline browser contexts. [Sync checks](tests/sync.mjs) use two isolated browsers and a disposable loopback service. The server tests also require permission to listen on loopback.
 
 The full upgrade fixture needs an earlier build with playthrough support. The feature suite compares the entire seeded store and original IDs after replacement, reload and playthrough switching. It checks legacy and extended restores, transaction failures, unavailable storage, conflicting tabs, manual overrides, undo, all nine workflows, keyboard navigation and touch emulation at 320 and 390 CSS pixels. The audit suite adds interrupted edits, incompatible local records, recovery exports, filtered lists, keyboard focus, map navigation and spoiler controls.
 
@@ -227,9 +277,11 @@ The build normalizes text line endings and computes the content security policy 
 
 ### Storage compatibility
 
-The NoSQL database remains `gta-vi-offline-checklist`, version `1`, with the `progress` object store. The primary playthrough keeps the original unprefixed entry IDs and `edition` flag. Additional playthroughs use `@run/<id>/` prefixes in that store. `@name/<id>` and `@active` identify playthroughs. `@review/<entry-id>` stores a manual status within each playthrough.
+The original player’s IndexedDB database remains `gta-vi-offline-checklist`, version `1`, with the `progress` object store. The primary playthrough keeps the original unprefixed entry IDs and `edition` flag. Additional playthroughs use `@run/<id>/` prefixes in that store. `@name/<id>` and `@active` identify playthroughs. `@review/<entry-id>` stores a manual status within each playthrough.
 
-Keep all existing entry IDs stable. Preserve unknown keys during imports. The portable format is `vi-tracker` version `1`, with `done`, `ultimate`, `savedAt` and an optional `review` object. Optional `records` groups carry the new data. They are `notes`, `bookmarks`, `codes`, `solved`, `found`, `requirements`, `awards`, `settings`, `journal`, `heists`, `slots` and `dismissed`. Each uses an ID-keyed object. Local keys use `runKey` with `@tracker/v1/<group>/<id>`, `@tracker/history` and short-lived `@tracker/pending/<token>` entries. No history, pending edits or switchable run IDs enter exports. Older builds may ignore added groups or reject large backups. Import into the updated build. Never ship test progress in the bundle. The page's content security policy blocks network connections and embeds local assets as data URLs.
+The local player directory uses `@player/<id>` keys in the original database. Additional players have separate databases named `gta-vi-offline-checklist-<id>`. Selection preferences use `vi-tracker:` keys in localStorage. Server playthrough selection stays on each device.
+
+Keep all existing entry IDs stable. Preserve unknown keys during imports. The portable format is `vi-tracker` version `1`, with `done`, `ultimate`, `savedAt` and an optional `review` object. Optional `records` groups carry the new data. They are `notes`, `bookmarks`, `codes`, `solved`, `found`, `requirements`, `awards`, `settings`, `journal`, `heists`, `slots` and `dismissed`. Each uses an ID-keyed object. Local keys use `runKey` with `@tracker/v1/<group>/<id>`, `@tracker/history` and short-lived `@tracker/pending/<token>` entries. No history, pending edits or switchable run IDs enter exports. Older builds may ignore added groups or reject large backups. Import into the updated build. Never ship test progress in the bundle. The standalone page blocks network connections and embeds local assets as data URLs. Only the server response enables same-origin connections for the API and server-sent events.
 
 ## Sources and acknowledgments
 

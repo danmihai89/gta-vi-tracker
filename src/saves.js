@@ -18,9 +18,9 @@ function storageStatus(ok) {
 function storageFailed() {
   db?.close();db=null;storageStatus(false);
 }
-function openStorage() {
+function openStorage(player='main') {
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open('gta-vi-offline-checklist',1);
+    const req=indexedDB.open('gta-vi-offline-checklist'+(player==='main'?'':'-'+player),1);
     req.onupgradeneeded=()=>req.result.createObjectStore('progress');
     req.onerror=()=>reject(req.error);
     req.onblocked=()=>{
@@ -49,13 +49,7 @@ function readRun(){
   const name=savedData.get('@name/'+activeRun);
   runs.set(activeRun,typeof name==='string'&&name.trim()?name:'Playthrough 1');
 }
-async function loadProgress(initial=false,recovered=false){
-  const before=revision;
-  let keys,values;
-  await transaction('readonly',store=>{keys=store.getAllKeys();values=store.getAll()});
-  if(before!==revision)return false;
-  const data=new Map(keys.result.map((key,i)=>[key,values.result[i]]));
-  if(!initial&&data.size===savedData.size&&[...data].every(([k,v])=>equalValue(savedData.get(k),v)))return false;
+function installProgress(data,initial=false){
   // A reminder edit can refresh this tab while the mission review is open.
   // Its old selections must never be submitted against the new history token.
   if($('warning').open||$('decision').open){
@@ -71,8 +65,17 @@ async function loadProgress(initial=false,recovered=false){
     }
   }
   // An existing tab keeps editing its own run when another tab switches.
-  if(initial&&runs.has(data.get('@active')))activeRun=data.get('@active');
+  if(initial)activeRun=runs.has(data.get('@active'))?data.get('@active'):'main';
   readRun();
+}
+async function loadProgress(initial=false,recovered=false){
+  const before=revision,source=db;
+  let keys,values;
+  await transaction('readonly',store=>{keys=store.getAllKeys();values=store.getAll()});
+  if(source!==db||before!==revision)return false;
+  const data=new Map(keys.result.map((key,i)=>[key,values.result[i]]));
+  if(!initial&&data.size===savedData.size&&[...data].every(([k,v])=>equalValue(savedData.get(k),v)))return false;
+  installProgress(data,initial);
   // Retain the successful read for session export if interrupted writes
   // cannot be recovered (for example, when quota remains exhausted).
   if(initial&&!recovered&&[...data].some(([k,v])=>isPending(k,v))){
@@ -241,6 +244,10 @@ function persist(edits,switchTo){
   let saving;
   if(switchTo){
     const name=edits.find(([key])=>key==='@name/'+switchTo);
+    if(remote&&pendingWrites){
+      $('run-error').textContent='Wait for the server save to finish.';
+      return false;
+    }
     if(db)saving=name?stageAction(switchTo,historyEdit(savedData,switchTo,[name])[1],true):writeEdits(edits);
     activeRun=switchTo;
   }else{
@@ -249,6 +256,7 @@ function persist(edits,switchTo){
     catch(error){return rejectEdit(error)}
     if(db)saving=stageAction(activeRun,edits.at(-1)[1]);
   }
+  if(remote)return remote.save(edits,previousRun);
   applyEdits(edits);
   if(!saving)return;
   if(++pendingWrites===1){
@@ -286,8 +294,12 @@ async function undoAction(id,focus){
   try{
     const edits=undoEdits(savedData,run,id);
     document.body.inert=true;
-    if(db)await writeEdits(edits);
-    applyEdits(edits);
+    if(remote){
+      if(!await remote.save(edits))return;
+    }else{
+      if(db)await writeEdits(edits);
+      applyEdits(edits);
+    }
     refreshProgress();
     toast('Action undone.');
   }catch(error){
@@ -298,8 +310,7 @@ async function undoAction(id,focus){
 function updateRunLabel(){
   const name=runs.get(activeRun);
   $('run-name').textContent=name;
-  $('playthroughs').title='Switch playthrough · '+name;
-  $('playthroughs').setAttribute('aria-label',$('playthroughs').title);
+  showPlayerName();
   $('save-name').textContent=name;
 }
 function runList(){
@@ -309,7 +320,7 @@ function runList(){
     return '<button data-run="'+id+'" class="link-row" aria-pressed="'+(id===activeRun)+'"><span><strong>'+esc(name)+'</strong><small>'+t.count+' of '+t.total+' completed</small></span>'+
       (id===activeRun?icon('saved'):icon('down','arrow'))+'</button>';
   }).join('');
-  $('rename-name').value=runs.get(activeRun);
+  $('rename-name').value=$('rename-name').defaultValue=runs.get(activeRun);
   $('run-error').textContent='';
 }
 async function switchRun(id,name){
@@ -317,7 +328,22 @@ async function switchRun(id,name){
   const edits=[['@active',id]];
   if(name)edits.push(['@name/'+id,name]);
   const saving=persist(edits,id);
+  if(saving===false)return;
   $('runs').close();
+  resetPlaythroughView();
+  if(name&&saving){
+    // Reserve the name before accepting edits in the new playthrough.
+    document.body.inert=true;
+    try{
+      if(await saving===false){
+        changeView('missions',{chapter:resumeChapter()});runList();
+        $('run-error').textContent=remote?'Could not create playthrough. Check the latest list and retry.':'Choose a different name. Another tab changed the playthrough list.';
+        $('runs').showModal();
+      }
+    }finally{document.body.inert=false}
+  }
+}
+function resetPlaythroughView(){
   $('hide-done').checked=false;
   $('hide-pins').checked=false;
   $('map-search').value='';
@@ -327,18 +353,6 @@ async function switchRun(id,name){
   $('pinlist').replaceChildren();
   changeView('missions',{chapter:resumeChapter()});
   window.scrollTo(0,0);
-  if(name&&saving){
-    // Show the empty run immediately, but do not accept edits until its
-    // name and active pointer have been reserved together.
-    document.body.inert=true;
-    try{
-      if(await saving===false){
-        changeView('missions',{chapter:resumeChapter()});runList();
-        $('run-error').textContent='Choose a different name. Another tab changed the playthrough list.';
-        $('runs').showModal();
-      }
-    }finally{document.body.inert=false}
-  }
 }
 function bindSaves(){
   $('playthroughs').onclick=()=>{
@@ -370,6 +384,7 @@ function bindSaves(){
     if(button)switchRun(button.dataset.run);
   };
   $('settings').onclick=$('storage').onclick=()=>{
+    $('location-error').textContent='';
     $('restore').hidden=true;$('backup-status').textContent='';$('prefs').showModal();
   };
   $('about').onclick=$('info').onclick=()=>$('notes').showModal();
@@ -394,7 +409,9 @@ function bindSaves(){
       $('backup-status').textContent=error.message+' Recovery copy only. It cannot be imported as saved. Your local records were kept.';
     }
     const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-    const name=runs.get(activeRun).replace(/[^a-zA-Z0-9_-]+/g,'-');
+    const player=$('player-name').textContent;
+    const label=(remote?'server-':'')+(player?player+'-':'')+runs.get(activeRun);
+    const name=label.replace(/[^a-zA-Z0-9_-]+/g,'-');
     const a=document.createElement('a');a.href=url;a.download='GTA-VI-'+(recovery?'recovery-':'')+name+'-'+data.savedAt.slice(0,10)+'.json';
     a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
   };
@@ -451,12 +468,19 @@ function bindSaves(){
       if(logState(savedData,activeRun).invalid)throw Error('Unsupported local history.');
       const edits=[...base,
         ...recordEdits(activeRun,copy.records,records,savedData),writeLog(activeRun)];
-      if(db)await writeEdits(edits);
-      applyEdits(edits);
+      if(remote){
+        if(!await remote.save(edits)){
+          $('backup-status').textContent='Restore not confirmed. Check server progress before trying again.';
+          return;
+        }
+      }else{
+        if(db)await writeEdits(edits);
+        applyEdits(edits);
+      }
       refreshProgress();
-      $('backup-status').textContent='Backup restored.'+(db?'':' Export before closing this page.');
+      $('backup-status').textContent='Backup restored.'+(db||remote?'':' Export before closing this page.');
     }catch(error){
-      if(error instanceof Conflict)await reloadConflict();
+      if(error instanceof Conflict&&!remote)await reloadConflict();
       $('backup-status').textContent=error instanceof Conflict?'Progress changed. Review the file again before importing.':'The import failed. Your previous progress is unchanged.';
     }finally{$('prefs').inert=false;$('prefs').removeEventListener('cancel',prevent)}
   };

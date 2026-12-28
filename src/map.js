@@ -314,7 +314,7 @@ function refreshAtlas(keepDraft){
   form.elements.code.value=input.value;
   const note=document.createElement('p');
   note.setAttribute('role','status');
-  note.textContent='Unsaved draft. Progress changed in another tab. '+
+  note.textContent='Unsaved draft. Progress changed '+(remote?'on the server. ':'in another tab. ')+
     (adjusted?'A filter was cleared to keep this draft visible. ':'')+'Check your code before saving again.';
   form.append(note);
   revealPinRow(id);
