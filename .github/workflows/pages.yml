@@ -1,0 +1,38 @@
+name: Publish stable tracker to Pages
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download only the latest stable HTML
+        run: |
+          mkdir site
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/index.html" \
+            --output site/index.html
+          grep -Fq '<title>GTA VI Tracker</title>' site/index.html
+          grep -Fq "connect-src 'none'" site/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

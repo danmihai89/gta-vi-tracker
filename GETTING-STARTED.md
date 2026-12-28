@@ -1,6 +1,8 @@
 # Getting started with GTA VI Tracker 1.0
 
-Choose **one** download from the [1.0 release](https://github.com/danmihai89/gta-vi-tracker/releases/tag/v1.0) under **Assets**.
+[Open the latest stable tracker in your browser](https://danmihai89.github.io/gta-vi-tracker/) to [start tracking](#track-your-first-session) without a download. GitHub Pages saves progress in your browser. To move existing progress from the standalone file or home server, [use a JSON backup](#back-up-or-move-a-playthrough).
+
+For offline use or a private home server, choose **one** download from the [1.0 release](https://github.com/danmihai89/gta-vi-tracker/releases/tag/v1.0) under **Assets**.
 
 | If you want to… | Download | Follow |
 | --- | --- | --- |

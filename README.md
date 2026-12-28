@@ -2,11 +2,15 @@
 
 An unofficial, offline checklist and guide for Grand Theft Auto VI. Track missions, see what might expire next, and review missed opportunities without opening a walkthrough. The tracker runs from one HTML file, with a dark Material 3 interface, an embedded map and local saves.
 
-**[Version 1.0 step-by-step guide](GETTING-STARTED.md)** · [Standalone HTML](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/index.html) · [Home server ZIP](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/gta-vi-tracker-1.0-server.zip)
+**[Open the tracker](https://danmihai89.github.io/gta-vi-tracker/)** · [Step-by-step guide](GETTING-STARTED.md) · [Standalone HTML](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/index.html) · [Home server ZIP](https://github.com/danmihai89/gta-vi-tracker/releases/download/v1.0/gta-vi-tracker-1.0-server.zip)
 
 [Update safely](#update-without-losing-progress) · [Review missed missions](#find-and-correct-missed-missions) · [Back up a playthrough](#backups-and-device-transfers)
 
 ## Start playing
+
+For quick access, [open the latest stable version on GitHub Pages](https://danmihai89.github.io/gta-vi-tracker/) and start at step 3. Your progress stays in this browser, separate from the downloaded file and home server. Use a [JSON backup](#backups-and-device-transfers) to move a playthrough.
+
+For offline access, start at step 1.
 
 1. Download **index.html** from the [1.0 release](https://github.com/danmihai89/gta-vi-tracker/releases/tag/v1.0) and save it in a folder you plan to keep. If you already have the source code, use the included [`index.html`](index.html).
 2. Open it in a modern browser with JavaScript enabled. The file includes the guide, map, artwork, font, styles and scripts. You can disconnect from the internet before opening it.
@@ -276,6 +280,10 @@ Adjust `CHROME_PATH` for your platform. Before rebuilding, copy the current HTML
 The full upgrade fixture needs an earlier build with playthrough support. The feature suite compares the entire seeded store and original IDs after replacement, reload and playthrough switching. It checks legacy and extended restores, transaction failures, unavailable storage, conflicting tabs, manual overrides, undo, all nine workflows, keyboard navigation and touch emulation at 320 and 390 CSS pixels. The audit suite adds interrupted edits, incompatible local records, recovery exports, filtered lists, keyboard focus, map navigation and spoiler controls.
 
 The build normalizes text line endings and computes the content security policy hash from the final embedded script. Rebuild after changing source files or embedded data. Editing the script directly in the generated HTML will prevent it from running.
+
+### Publish the website
+
+Attach the tested standalone `index.html` to the release before publishing it as stable and marking it **Latest**. The [Pages workflow](.github/workflows/pages.yml) publishes only that asset from the latest stable release. Pushes to `main`, drafts and pre-releases leave the site unchanged. To redeploy the latest release, choose **Actions → Publish stable tracker to Pages → Run workflow** on `main`.
 
 ### Storage compatibility
 
